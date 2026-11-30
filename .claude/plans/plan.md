@@ -10971,3 +10971,25 @@ monitoring-logging stays at `.chart-sources/podiumd-5756e23f` (identical at both
   still starting), then completed. Removing the replaced images (open-klant 2.15.0, open-forms
   4.0.9, open-zaak 1.29.3, notifynl-omc 2.3.1) with `crictl rmi` failed with exit 1; the deploy
   only warns.
+
+## helm-charts verify/combined-4.11.0-open-prs on minikube, revision 4 (2026-11-30 15:06-15:17 CET)
+
+Request from podiumd-tests (Kees, via helm-charts): f4f44682, feature/podiumd-4.11.0 plus all open
+4.11.0 PRs (#754 Sentinel, #755, #759, #719 ZAC 5.13.0 among them), upgraded from revision 3
+(3b03cfa2). Archived podiumd and mi-data as `.chart-sources/podiumd-f4f44682`; monitoring-logging
+stays at `.chart-sources/podiumd-5756e23f` (identical chart, not upgraded).
+
+- A1 by hand: the redis-operator 0.27.0 CRDs from the chart's `charts/redis-operator-0.27.0.tgz`
+  (`kubectl apply --server-side --force-conflicts`); the packaged `charts/podiumd-4.11.0.tgz` holds
+  the subchart unpacked, not as a tgz. The cluster already had the sentinel fields from the
+  2026-11-23 #754 round. C6 (image mirror) does not apply. With 1 Redis pod the chart adds no
+  sentinels, so redis-ha-0 did not restart.
+- #755's CELERY_MAX_AGE render guard passed (a082686).
+- zac-42 (#719 guide D1, E5, E6; the combined branch's upgrade guide lacks these sections, reported
+  to helm-charts): D1 export and a pg_dump of the zac database before the deploy. Before: 37 zaaktype
+  configurations with a niet-ontvankelijk resultaattype (36 podiumd-tests `ptest-*`), 4 zaakbeeindig
+  resultaten. After ZAC 5.13.0: 1 of 38 (zaaktype-voor-e2e-testen, set again by our seed Job, which
+  waited for 5.13.0) and no zaaktype_completion_parameters. E5 for the `ptest-*` configurations is
+  podiumd-tests' (its data). E6: taken reindex, 202, 1 of 1 reindexed.
+- `deploy --full` 486 s, podiumd helm upgrade 399 s. Warning: fixed-name Job openbeheer-config is
+  not in ExternalsPodiumD's pre-upgrade delete list (reported to helm-charts).
