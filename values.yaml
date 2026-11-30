@@ -846,7 +846,8 @@ podiumd:
       # Required: Django refuses every request without SECRET_KEY.
       secretKey: openZaakSecretKey
       # As ExternalsPodiumD: the public host, its nginx Service, and two proxies (edge, nginx).
-      allowedHosts: openzaak.local,openzaak-nginx.podiumd.svc.cluster.local
+      # .svc.cluster.local: every Service cluster name, required from 4.11.0 (podiumd-chart-49).
+      allowedHosts: openzaak.local,openzaak-nginx.podiumd.svc.cluster.local,.svc.cluster.local
       numProxies: 2
       # As ExternalsPodiumD: Secure cookies and https URLs (the edge
       # terminates TLS). Its domain for URLs built outside a request comes
@@ -1029,7 +1030,7 @@ podiumd:
       uwsgi:
         processes: 1
       # See openzaak's own allowedHosts comment above - same gap, same fix.
-      allowedHosts: openklant.local
+      allowedHosts: openklant.local,.svc.cluster.local
       # As ExternalsPodiumD, which sets Open Klant's domain here, not in
       # sites_config.
       siteDomain: openklant.local
@@ -1229,7 +1230,7 @@ podiumd:
       uwsgi:
         processes: 2
       secretKey: openInwonerSecretKey
-      allowedHosts: openinwoner.local,openinwoner-nginx.podiumd.svc.cluster.local
+      allowedHosts: openinwoner.local,openinwoner-nginx.podiumd.svc.cluster.local,.svc.cluster.local
       isHttps: true
       numProxies: 2
       digidMock: true
@@ -1656,7 +1657,7 @@ podiumd:
       secretKey: objectenApiSecretKey
       # As ExternalsPodiumD: also its internal Service, which KISS calls. The
       # objecttypen names reach Open Object (podiumd >= 4.10), which serves both APIs.
-      allowedHosts: objecten.local,objecten.podiumd.svc.cluster.local,objecttypen,objecttypen.podiumd,objecttypen.local
+      allowedHosts: objecten.local,objecten.podiumd.svc.cluster.local,objecttypen,objecttypen.podiumd,objecttypen.local,.svc.cluster.local
       # Open Object only (podiumd >= 4.10); its chart requires it.
       siteDomain: objecten.local
       # See openzaak's isHttps comment.
@@ -2077,7 +2078,7 @@ podiumd:
       uwsgi:
         processes: 1
       secretKey: opennotificatiesApiSecretKey
-      allowedHosts: opennotificaties.local
+      allowedHosts: opennotificaties.local,.svc.cluster.local
       # See openzaak's isHttps comment.
       isHttps: true
       # Same DISABLE_2FA shim as openzaak (the package is "nrc").
@@ -2278,7 +2279,7 @@ podiumd:
       djangoSettingsModule: openarchiefbeheer.conf.docker_no2fa
       secretKey: oabSecretKey
       # As ExternalsPodiumD: the public host and the in-cluster nginx Service.
-      allowedHosts: openarchiefbeheer-ui.local,openarchiefbeheer-nginx.podiumd.svc.cluster.local
+      allowedHosts: openarchiefbeheer-ui.local,openarchiefbeheer-nginx.podiumd.svc.cluster.local,.svc.cluster.local
       # See openzaak's isHttps comment.
       isHttps: true
       # See openzaak's own email comment above - same chart-default
@@ -2551,7 +2552,7 @@ podiumd:
       uwsgi:
         processes: 2
       secretKey: openFormulierenSecretKey
-      allowedHosts: openformulieren-nginx.local,openformulieren-nginx.podiumd.svc.cluster.local
+      allowedHosts: openformulieren-nginx.local,openformulieren-nginx.podiumd.svc.cluster.local,.svc.cluster.local
       # As ExternalsPodiumD and podiumd-infra: the public host. Mails drop links
       # to any other host (the pause mail's resume link).
       baseUrl: "https://openformulieren-nginx.local"
@@ -2660,7 +2661,7 @@ podiumd:
       # Laptop budget: 1 web process (podiumd sets 2); podiumd's uwsgi threads stay.
       uwsgi:
         processes: 1
-      allowedHosts: referentielijsten.local,localhost
+      allowedHosts: referentielijsten.local,localhost,.svc.cluster.local
       secretKey: referentielijstenSecretKey
       disable2fa: true
       environment: podiumd-minikube
@@ -2779,7 +2780,7 @@ podiumd:
       # Laptop budget: 1 web process (podiumd sets 2); podiumd's uwsgi threads stay.
       uwsgi:
         processes: 1
-      allowedHosts: openbeheer.local,openbeheer-nginx.podiumd.svc.cluster.local
+      allowedHosts: openbeheer.local,openbeheer-nginx.podiumd.svc.cluster.local,.svc.cluster.local
       apiDomain: openbeheer.local
       secretKey: openbeheerSecretKey
       environment: podiumd-minikube

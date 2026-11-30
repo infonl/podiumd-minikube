@@ -10993,3 +10993,13 @@ stays at `.chart-sources/podiumd-5756e23f` (identical chart, not upgraded).
   podiumd-tests' (its data). E6: taken reindex, 202, 1 of 1 reindexed.
 - `deploy --full` 486 s, podiumd helm upgrade 399 s. Warning: fixed-name Job openbeheer-config is
   not in ExternalsPodiumD's pre-upgrade delete list (reported to helm-charts).
+
+## allowedHosts: `.svc.cluster.local` on the Maykin apps (podiumd-chart-49, 2026-11-30)
+
+Request from podiumd-tests (Kees's decision). Without it an app answers 400 to its Service's
+cluster name `<service>.podiumd.svc.cluster.local`, which the hosting standard requires. The
+4.11.0 upgrade guide (B1, helm-charts #790) asks every environment with its own `allowedHosts` to
+append `.svc.cluster.local`; ExternalsPodiumD's 4.10.x values still list only the nginx Service.
+Appended to Open Zaak, Open Klant, Open Inwoner, Objecten, Open Notificaties, Open Archiefbeheer,
+Open Formulieren, Referentielijsten and Open Beheer (Open VTB had it); the explicit names stay, as
+ExternalsPodiumD lists them. Goes live with the next deploy.
