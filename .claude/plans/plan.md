@@ -10952,3 +10952,22 @@ Request from podiumd-tests (Kees's 4.10.2 round, via helm-charts-96): fresh inst
   zac-admin-client lacked it). `deploy --full` 369 s, podiumd helm upgrade 299 s, no failed Job. The Job
   logged "pabc-admin-client: added default scope kc-admin-api" and the same for zac-admin-client.
   Archived as `.chart-sources/podiumd-5756e23f`.
+
+## helm-charts #759 on minikube, revision 3 (2026-11-30 13:45-13:54 CET)
+
+Request from podiumd-tests (Kees approved the open-zaak-21 interim fix): #759 head 3b03cfa2 on
+feature/podiumd-4.11.0, for its Redis restart tests. Deployed the PR head itself, not
+5756e23f plus #759's two settings. Archived podiumd and mi-data as `.chart-sources/podiumd-3b03cfa2`;
+monitoring-logging stays at `.chart-sources/podiumd-5756e23f` (identical at both commits).
+
+- The host had rebooted; `start-cluster` at 10:31 took 4 minutes. Before this deploy podiumd-tests
+  scaled 9 Maykin Deployments to 2 replicas by hand for its rolling-restart run (HTTP 502 in 5 of
+  30 restarts, `recv() failed (104: Connection reset by peer)` from the stopping pod: no preStop)
+  and back to 1.
+- `deploy --full` 499 s, podiumd helm upgrade 4.10.2 -> 4.11.0 438 s, monitoring-logging not
+  upgraded (render unchanged). openzaak and openzaak-worker run with `CELERY_RESULT_BACKEND=disabled`
+  and `UWSGI_HARAKIRI=120`.
+- frankgateway-inway-seed failed twice on "has no healthy etcd endpoint available" (APISIX's etcd
+  still starting), then completed. Removing the replaced images (open-klant 2.15.0, open-forms
+  4.0.9, open-zaak 1.29.3, notifynl-omc 2.3.1) with `crictl rmi` failed with exit 1; the deploy
+  only warns.
