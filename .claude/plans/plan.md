@@ -11003,3 +11003,11 @@ append `.svc.cluster.local`; ExternalsPodiumD's 4.10.x values still list only th
 Appended to Open Zaak, Open Klant, Open Inwoner, Objecten, Open Notificaties, Open Archiefbeheer,
 Open Formulieren, Referentielijsten and Open Beheer (Open VTB had it); the explicit names stay, as
 ExternalsPodiumD lists them. Goes live with the next deploy.
+- Revision 5, 19:27-19:35 CET: c541e109 (f4f44682 plus #789 Open Zaak 3 uWSGI processes and 1280Mi,
+  #790 allowedHosts warning in NOTES, #791 openbeheer-config-<revision>) with our allowedHosts commit
+  1d6aeba. `deploy --full` 444 s, podiumd helm upgrade 389 s; NOTES warn about no app. Each Maykin
+  app's Service answers on `<service>.podiumd.svc.cluster.local` (200; Open Formulieren's nginx 403 on
+  `/`, not Django's 400). Job `openbeheer-config-5` completed. After a host suspend the laptop's
+  resolver (127.0.0.1:53) timed out, so `helm dependency build` failed; the subchart tgzs came from
+  `.chart-sources/podiumd-f4f44682` (same Chart.lock). Our `openzaak.settings.uwsgi.processes: 3`
+  now equals podiumd's (podiumd<4.11 leftover once 4.11.0 is released).
