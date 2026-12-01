@@ -11034,3 +11034,12 @@ Two requests from podiumd-tests, approved by Kees.
   is a podiumd<4.11 leftover (4.11 reads it under `objecten`).
 - Revision 8, 10:23-10:30 CET: `deploy --full` 406 s. Job create-required-objecttypen-job:
   "published updated version for objecttype Productaanvraag-Dimpact (11a5f7fd-...): schema changed".
+
+## helm-charts verify/combined-4.11.0-open-prs 60ce2520 on minikube, revision 9 (2026-12-01)
+
+60ce2520 = c541e109 + #793: create-required-objecttypen Job logs a WARNING when a published schema
+differs from the chart's and the type is not in `updateExistingVersions` (podiumd-chart-42). Same
+Chart.lock; subchart tgzs copied from `.chart-sources/podiumd-c541e109`. Our values unchanged.
+- Revision 9, 11:50-11:57 CET: `deploy --full` 419 s. The Job logged "schema unchanged ...,
+  skipping" for all eight objecttypes, Productaanvraag-Dimpact included (revision 8 published its
+  anyOf version), and no WARNING.
