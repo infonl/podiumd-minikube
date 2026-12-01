@@ -1430,6 +1430,10 @@ podiumd:
       enabled: false # as podiumd
     tags:
       redis: false
+    # 4.11.0 upgrade guide C2 for an upgraded estate: publishes Productaanvraag-Dimpact's
+    # anyOf schema (podiumd-chart-42), for productaanvragen for a vestiging.
+    create_required_objecttypen_job:
+      updateExistingVersions: [Productaanvraag-Dimpact]
     configuration:
       enabled: true
       # Open Object only (podiumd >= 4.10): podiumd's create-required-objecttypen
