@@ -503,6 +503,29 @@ podiumd:
       apiKey:
         value: unused-key
         header: x-api-key
+      # As ExternalsPodiumD ontw-info, the only estate with doelbinding per
+      # zaaktype; podiumd-infra leaves it off. A test OIN replaces its placeholder.
+      logLevel: "INFO"
+      protocollering:
+        enabled: true
+        systemUser: "SystemUser"
+        originOin:
+          oin: "00000001234567890000"
+          header: "x-origin-oin"
+        doelbinding:
+          perZaaktype: true
+          header: "x-doelbinding"
+          zoekmet: "BRPACT-ZoekenAlgemeen"
+          raadpleegmet: "BRPACT-Totaal"
+        verwerking:
+          header: "x-verwerking"
+          register: "DigitaleDienstverlening"
+          extendWithZaaktype: true
+        gebruiker:
+          header: "x-gebruiker"
+        toepassing:
+          header: "x-toepassing"
+          value: "ZAC"
     kvkApi:
       url: http://api-proxy/
       apiKey: fakeKvkApiKey
