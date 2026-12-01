@@ -11011,3 +11011,26 @@ ExternalsPodiumD lists them. Goes live with the next deploy.
   resolver (127.0.0.1:53) timed out, so `helm dependency build` failed; the subchart tgzs came from
   `.chart-sources/podiumd-f4f44682` (same Chart.lock). Our `openzaak.settings.uwsgi.processes: 3`
   now equals podiumd's (podiumd<4.11 leftover once 4.11.0 is released).
+
+## ZAC BRP protocollering and Productaanvraag-Dimpact anyOf (2026-12-01)
+
+Two requests from podiumd-tests, approved by Kees.
+- ZAC BRP protocollering, for a test of BRP doelbinding per zaaktype (ZAC sends the headers only
+  when protocollering is on). Values as ExternalsPodiumD ontw-info (release/podiumd-4.11.x,
+  `applications/gemeenten/info/ontw/podiumd.yml`), the only estate with doelbinding per zaaktype;
+  podiumd-infra leaves it off (chart default). A test OIN replaces its placeholder "gemeentelijke
+  OIN"; url and apiKey unchanged. Neither brp-personen-mock (Serilog: method, path, status,
+  duration) nor api-proxy (nginx default access log) logs request headers; Frank!Gateway is not on
+  ZAC's BRP path, so the test reads the headers from ZAC's INFO log.
+- Revision 6, 10:07-10:14 CET: ZAC's ConfigMap had `BRP_ORIGIN_OIN: "1.23456789e+12"`. PyYAML
+  writes `00000001234567890000` plain (no YAML 1.1 number), Helm's Go YAML reads it as a float.
+  Fix: `objects.YamlDumper` double-quotes every string Go YAML reads as a number (f27d069); it
+  serves all release values and Helm values we write.
+- Revision 7, 10:17-10:23 CET: `BRP_ORIGIN_OIN` 00000001234567890000. `deploy --full` 402 s.
+- `objecten.create_required_objecttypen_job.updateExistingVersions: [Productaanvraag-Dimpact]`
+  (4.10.3-to-4.11.0 upgrade guide C2, opt-in): minikube is an upgraded estate with version 1
+  (`oneOf`); this publishes #729's `anyOf` schema (podiumd-chart-42). ExternalsPodiumD's 4.11.x
+  branch and podiumd-infra do not set it yet. Our `podiumd.objecttypen.create_required_objecttypen_job`
+  is a podiumd<4.11 leftover (4.11 reads it under `objecten`).
+- Revision 8, 10:23-10:30 CET: `deploy --full` 406 s. Job create-required-objecttypen-job:
+  "published updated version for objecttype Productaanvraag-Dimpact (11a5f7fd-...): schema changed".
