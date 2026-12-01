@@ -11056,3 +11056,6 @@ upgrade guide only) with values 29646e3 (no `updateExistingVersions`; the Job's
 Productaanvraag-Dimpact (11a5f7fd-...): its latest published schema differs from the chart's; add it
 to objecten.create_required_objecttypen_job.updateExistingVersions; upgrade guide C2" and "schema
 unchanged" for the other 7. podiumd-tests then publishes version 4 with `anyOf` again.
+- podiumd-tests then published version 4 with the chart's `anyOf` schema (versions: 1 oneOf, 2 anyOf,
+  3 oneOf, 4 anyOf). A copy of the Job (create-required-objecttypen-rerun, deleted afterwards),
+  14:24 CET: "schema unchanged" for all 8, no WARNING.
