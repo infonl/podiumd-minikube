@@ -11046,3 +11046,13 @@ Chart.lock; subchart tgzs copied from `.chart-sources/podiumd-c541e109`. Our val
 - Removed `updateExistingVersions: [Productaanvraag-Dimpact]` again (Kees, via podiumd-tests): no
   ExternalsPodiumD estate sets it (live check 2026-12-01). The published anyOf version stays; the
   setting only matters for future schema changes. Goes live with the next deploy.
+
+## #793's WARNING path on minikube, revision 10 (2026-12-01)
+
+podiumd-tests (approved by Kees) published Productaanvraag-Dimpact version 3 with Dimpact's `oneOf`
+schema, to act as an estate that never opted in. Revision 10, 14:13-14:20 CET: c6c66370 (60ce2520 +
+upgrade guide only) with values 29646e3 (no `updateExistingVersions`; the Job's
+`UPDATE_EXISTING_VERSIONS` is `[]`). `deploy --full` 391 s. The Job logged one "WARNING: objecttype
+Productaanvraag-Dimpact (11a5f7fd-...): its latest published schema differs from the chart's; add it
+to objecten.create_required_objecttypen_job.updateExistingVersions; upgrade guide C2" and "schema
+unchanged" for the other 7. podiumd-tests then publishes version 4 with `anyOf` again.
