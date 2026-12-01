@@ -11043,3 +11043,6 @@ Chart.lock; subchart tgzs copied from `.chart-sources/podiumd-c541e109`. Our val
 - Revision 9, 11:50-11:57 CET: `deploy --full` 419 s. The Job logged "schema unchanged ...,
   skipping" for all eight objecttypes, Productaanvraag-Dimpact included (revision 8 published its
   anyOf version), and no WARNING.
+- Removed `updateExistingVersions: [Productaanvraag-Dimpact]` again (Kees, via podiumd-tests): no
+  ExternalsPodiumD estate sets it (live check 2026-12-01). The published anyOf version stays; the
+  setting only matters for future schema changes. Goes live with the next deploy.
