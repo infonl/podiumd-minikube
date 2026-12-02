@@ -11162,3 +11162,7 @@ with the next `provision-cluster`. GeoIP2 data-plane image: waiting for podiumd-
   NetworkPolicy podiumd-redis-ha-sentinel; no other pod replaced or restarted, redis-ha-0 master.
   It also re-applied the label CronJob's objects (only in the 1-pod render), which Helm already had:
   kubectl added its last-applied annotation, no change.
+- GeoIP allowlist on minikube (Kees): the RFC 1918 ranges 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.
+  The laptop reaches the edge as minikube's Docker network gateway (192.168.49.1 here; minikube picks
+  the first free 192.168.x.0/24, colima differs), apps through the pod network 10.244.0.0/16, LAN
+  clients behind the laptop's NAT; none is in a GeoIP database.
