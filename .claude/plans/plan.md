@@ -11123,3 +11123,6 @@ DJANGO_SETTINGS_MODULE; a render check enforces the module and both list items.
   TIMELINE_HANDLER_USE_QUEUE False, MAYKIN_2FA_ALLOW_MFA_BYPASS_BACKENDS set.
 - Open Inwoner --lazy-apps: Kees keeps the 2026-11-11 override (podiumd-tests asked, acceptance
   runs the image's --lazy-apps).
+- BRP under --full stays through the Frank!Gateway outway (`manifests.route_outbound`), Kees via
+  podiumd-tests: his target path for every environment is WAF -> Frank!Gateway -> NGF -> component,
+  so accp-dimp's api-proxy path is not the model here.
