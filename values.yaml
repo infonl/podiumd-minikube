@@ -2168,14 +2168,9 @@ podiumd:
     enabled: false
     # Laptop budget: 2 web processes, 1 thread each (image default 4 x 1); not
     # 1 x 1, see openformulieren. The chart ignores settings.uwsgi.
-    # PYTHONPATH and the podiumd-patches volume: podiumd<4.11: podiumd's items
-    # for its open-archiefbeheer#1103 patch (Helm replaces lists); optional,
-    # since Open Archiefbeheer 2.2.0 (#794) has no ConfigMap openarchiefbeheer-patches.
     extraEnvVars:
       - name: UWSGI_PROCESSES
         value: "2"
-      - name: PYTHONPATH
-        value: /opt/podiumd-patches
       - *python-bytecode-cache
     # replicaCount, worker, beat and nginx already default to 1.
     tags:
@@ -2303,8 +2298,10 @@ podiumd:
         email: admin@example.com
     # The image reads DISABLE_2FA only in its dev settings, which need
     # django-debug-toolbar; this module honours it (vendored docker_no2fa.py).
+    # podiumd's settings module (open-archiefbeheer-15) imports it.
+    podiumdSettings:
+      baseModule: openarchiefbeheer.conf.docker_no2fa
     settings:
-      djangoSettingsModule: openarchiefbeheer.conf.docker_no2fa
       secretKey: oabSecretKey
       # As ExternalsPodiumD: the public host and the in-cluster nginx Service.
       allowedHosts: openarchiefbeheer-ui.local,openarchiefbeheer-nginx.podiumd.svc.cluster.local,.svc.cluster.local
@@ -2348,21 +2345,22 @@ podiumd:
         zaakUrlTemplate: "https://zac.local/zaken/{identificatie}"
       frontendUrl: https://openarchiefbeheer-ui.local
       requestsReadTimeout: "5000"
+    # podiumd-settings: podiumd's items (Helm replaces lists).
     extraVolumes:
       - name: no2fa-settings
         configMap:
           name: openarchiefbeheer-no2fa-settings
-      - name: podiumd-patches
+      - name: podiumd-settings
         configMap:
-          name: openarchiefbeheer-patches
-          optional: true
+          name: openarchiefbeheer-podiumd-settings
     extraVolumeMounts:
       - name: no2fa-settings
         subPath: docker_no2fa.py
         mountPath: /app/src/openarchiefbeheer/conf/docker_no2fa.py
         readOnly: true
-      - name: podiumd-patches
-        mountPath: /opt/podiumd-patches
+      - name: podiumd-settings
+        mountPath: /app/src/openarchiefbeheer/conf/podiumd.py
+        subPath: podiumd.py
         readOnly: true
     ingress:
       enabled: true

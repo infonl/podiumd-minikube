@@ -8,12 +8,10 @@ configuration.superuser field to begin with) and why it's safe to rerun: it's
 idempotent (get_or_create + set_password), so re-applying its
 already-succeeded, unchanged spec is a safe no-op like any other Job here.
 
-Overrides the ConfigMap's own DJANGO_SETTINGS_MODULE
-(openarchiefbeheer.conf.docker_no2fa, needed by the actual Deployment -
-see settings.djangoSettingsModule's own comment above) back to the real
-conf.docker: that shim's own module isn't mounted into this Job (no
-reason to - creating a user via the ORM never touches a login view or 2FA
-at all), and importing a DJANGO_SETTINGS_MODULE that doesn't exist on disk
+Overrides the ConfigMap's DJANGO_SETTINGS_MODULE (podiumd's
+openarchiefbeheer.conf.podiumd, which imports our docker_no2fa) with
+conf.docker: neither module is mounted into this Job (creating a user via
+the ORM never touches a login view or 2FA), and importing a DJANGO_SETTINGS_MODULE that doesn't exist on disk
 here breaks Django's settings loading in a confusing way (confirmed live
 for openformulieren's identical Job - manifests as "AUTH_USER_MODEL refers
 to model 'auth.User' that has not been installed", not a straightforward

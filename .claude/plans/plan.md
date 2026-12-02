@@ -11108,3 +11108,18 @@ target for podiumd-tests' upgrade guide F test).
 - Revision 14, 13:21-13:29 CET: 316574bc (1e9a877c + #795 + #794's 9905bcce: external_registers
   lists every plugin, render check). `deploy --full` 470 s, values unchanged. Open Archiefbeheer
   2.2.0, all migrations applied, the ORM reads zgw_consumers_service again.
+
+## open-archiefbeheer-15: podiumd's settings module, revision 15 (2026-12-02)
+
+07340c93 = 316574bc + #794's 494130e5: Open Archiefbeheer 2.2.0 hard-codes
+TIMELINE_HANDLER_USE_QUEUE = True and the queue drops audit-log entries (open-archiefbeheer-15).
+podiumd renders ConfigMap `openarchiefbeheer-podiumd-settings` (podiumd.py: imports
+`podiumdSettings.baseModule`, sets the flag False), mounted at conf/podiumd.py and selected as
+DJANGO_SETTINGS_MODULE; a render check enforces the module and both list items.
+- Values: `podiumdSettings.baseModule: openarchiefbeheer.conf.docker_no2fa` (our 2FA-off module),
+  own `djangoSettingsModule` dropped, podiumd's podiumd-settings volume and mount repeated, PYTHONPATH
+  and the podiumd-patches items removed. These values no longer render with older charts.
+- Revision 15, 14:17-14:24 CET: `deploy --full` 437 s. Web and worker: conf.podiumd,
+  TIMELINE_HANDLER_USE_QUEUE False, MAYKIN_2FA_ALLOW_MFA_BYPASS_BACKENDS set.
+- Open Inwoner --lazy-apps: Kees keeps the 2026-11-11 override (podiumd-tests asked, acceptance
+  runs the image's --lazy-apps).
