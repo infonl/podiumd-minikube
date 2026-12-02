@@ -19,6 +19,7 @@ from podiumd_minikube import chart
 from podiumd_minikube import cni
 from podiumd_minikube import dependency
 from podiumd_minikube import disk
+from podiumd_minikube import edge_access
 from podiumd_minikube import gateway
 from podiumd_minikube import kube
 from podiumd_minikube import lock
@@ -537,7 +538,9 @@ def _provisioned_images() -> list[str]:
     # The kubelet pulls one image at a time; loaded first, the edge and cert-manager wait for none.
     waf_render = serialize_yaml_all(waf.rendered([]))
     edge = f"{gateway.ngf_template()}\n---\n{pki.cert_manager_template()}\n---\n{waf_render}"
-    images = sorted({*chart_images(), *manifests.images(edge)})
+    gateway.build_geoip2_image()
+    edge_images = [*manifests.images(edge), gateway.geoip2_image(), edge_access.DOWNLOADER]
+    images = sorted({*chart_images(), *edge_images})
     print(f"{len(images)} image(s) referenced by this chart's fully-enabled render, the edge and cert-manager.")
     return images
 

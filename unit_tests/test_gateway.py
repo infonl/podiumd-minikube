@@ -7,6 +7,7 @@ import yaml
 
 from conftest import FakeRun
 
+from podiumd_minikube import edge_access
 from podiumd_minikube import gateway
 from podiumd_minikube.objects import Doc
 from podiumd_minikube.paths import EDGE_NAMESPACE
@@ -64,7 +65,11 @@ def test_install_crds_applies_the_gateway_api_release(fake_run: FakeRun):
     assert fake_run.ran("kubectl", "apply", "-f")[0][-1].endswith("/v1.5.1/standard-install.yaml")
 
 
-def test_install_applies_ngfs_crds_then_upgrades_ngf_with_the_cluster_dns(fake_run: FakeRun):
+def test_install_applies_ngfs_crds_then_upgrades_ngf_with_the_cluster_dns(
+    fake_run: FakeRun, monkeypatch: pytest.MonkeyPatch
+):
+    refreshed: list[bool] = []
+    monkeypatch.setattr(edge_access, "refresh_database", lambda: refreshed.append(True))
     fake_run.on("helm", "show", "crds", stdout="kind: CustomResourceDefinition\n")
     fake_run.on("kubectl", "get", "svc", "kube-dns", stdout="10.96.0.10")
     gateway.install()
@@ -78,6 +83,13 @@ def test_install_applies_ngfs_crds_then_upgrades_ngf_with_the_cluster_dns(fake_r
     assert values["nginx"]["config"]["rewriteClientIP"]["trustedAddresses"] == [
         {"type": "CIDR", "value": "10.244.0.0/16"}
     ]
+    assert values["nginx"]["config"]["disableHTTP2"] is True
+    assert values["nginx"]["image"]["repository"].endswith("/nginx-geoip2")
+    assert values["nginx"]["container"]["volumeMounts"] == [
+        {"name": edge_access.CLAIM, "mountPath": edge_access.MOUNT, "readOnly": True}
+    ]
+    assert values["nginxGateway"]["snippets"] == {"enable": True}
+    assert refreshed == [True]
 
 
 def test_route_to_an_unknown_port_name_is_an_error():
@@ -95,7 +107,7 @@ def edge(request: pytest.FixtureRequest, fake_run: FakeRun) -> FakeRun:
     request.getfixturevalue("poll_once")
     request.getfixturevalue("monkeypatch")
     fake_run.on(*CLUSTER_IP, stdout="10.96.12.34")
-    for kind in ("service", "proxysettingspolicy", "clientsettingspolicy"):
+    for kind in ("service", "proxysettingspolicy", "clientsettingspolicy", "snippetspolicy", "snippetsfilter"):
         fake_run.on("kubectl", "get", kind, "-n", EDGE_NAMESPACE, stdout='{"items": []}')
     live = {"items": [{"metadata": {"name": "hr-zac"}}, {"metadata": {"name": "hr-old"}}]}
     fake_run.on("kubectl", "get", "httproute", "-n", EDGE_NAMESPACE, stdout=json.dumps(live))
@@ -156,3 +168,26 @@ def test_apply_stops_when_the_edge_does_not_come_up(edge: FakeRun, absent: tuple
     edge.on(*absent, returncode=1)
     with pytest.raises(UserError, match=message):
         gateway.apply([], [])
+
+
+def test_apply_on_a_geoip2_data_plane_adds_the_geoblock_and_guards_admin(
+    edge: FakeRun, monkeypatch: pytest.MonkeyPatch
+):
+    refreshed: list[bool] = []
+    monkeypatch.setattr(edge_access, "refresh_database", lambda: refreshed.append(True))
+    edge.on("kubectl", "get", "deployment", NGF_SERVICE, stdout=gateway.geoip2_image())
+    gateway.apply([_ingress("openzaak.local", "openzaak-nginx", {"number": 80})], ["openzaak.local"])
+    applied = list(
+        yaml.safe_load_all(
+            edge.stdins[edge.calls.index(["kubectl", "apply", "--server-side", "--force-conflicts", "-f", "-"])] or ""
+        )
+    )
+    kinds = [doc["kind"] for doc in applied]
+    assert kinds.count("SnippetsPolicy") == 2
+    assert "SnippetsFilter" in kinds
+    route = next(doc for doc in applied if doc["kind"] == "HTTPRoute")
+    admin, catch_all = route["spec"]["rules"]
+    assert admin["matches"][0]["path"]["value"] == "/admin"
+    assert admin["filters"][0] == edge_access.extension()
+    assert edge_access.extension() not in catch_all["filters"]
+    assert refreshed == [True]

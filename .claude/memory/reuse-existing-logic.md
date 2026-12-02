@@ -68,6 +68,7 @@ live: the tunnel script's own host list went stale, which is why
    | HTTP to an ingress host from tests | `host_url` |
    | the CNI (Cilium), its values and start flags | `podiumd_minikube.cni` |
    | the edge's routes, Gateway and certificate | `podiumd_minikube.gateway` (routes come from the rendered Ingresses) |
+   | the edge's geoblock, admin allowlist and country database | `podiumd_minikube.edge_access` (as podiumd-infra's) |
 
 ## While changing code
 

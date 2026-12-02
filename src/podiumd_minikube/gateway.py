@@ -12,6 +12,7 @@ host is defined once.
 """
 
 from podiumd_minikube import cni
+from podiumd_minikube import edge_access
 from podiumd_minikube import kube
 from podiumd_minikube import manifests
 from podiumd_minikube import polling
@@ -20,6 +21,7 @@ from podiumd_minikube import tls
 from podiumd_minikube.objects import Doc
 from podiumd_minikube.objects import serialize_yaml
 from podiumd_minikube.objects import serialize_yaml_all
+from podiumd_minikube.paths import CHART_DIR
 from podiumd_minikube.paths import EDGE_NAMESPACE
 from podiumd_minikube.paths import NAMESPACE
 
@@ -28,10 +30,17 @@ NGF_CHART = "oci://ghcr.io/nginx/charts/nginx-gateway-fabric"
 NGF_VERSION = "2.9.0"
 NGF_RELEASE = "nginx-gateway-fabric"
 NGF_CHART_ARGS = [NGF_RELEASE, NGF_CHART, "--version", NGF_VERSION]
+# podiumd-infra's data plane with ngx_http_geoip2_module (vendor/podiumd-infra), under its name and tag: built here,
+# as its registry is private. The tag follows NGF_VERSION: the module loads only into the nginx it was built for.
+GEOIP2_IMAGE = (
+    "podiumdregistry.azurecr.io/podiumd-infra/nginx-gateway-fabric/nginx-geoip2",
+    f"{NGF_VERSION}-geoip2-r1",
+)
+GEOIP2_DOCKERFILE = CHART_DIR / "vendor" / "podiumd-infra" / "ngf-geoip2"
 GATEWAY = "public-gateway"
 GATEWAY_CLASS = "nginx"
 GATEWAY_REF = {"group": "gateway.networking.k8s.io", "kind": "Gateway", "name": GATEWAY}
-# NGF's data-plane Service for public-gateway; the WAF (EDGE_SERVICE) proxies to it.
+# NGF's data-plane Deployment and Service for public-gateway; the WAF (EDGE_SERVICE) proxies to the Service.
 NGF_SERVICE = f"{GATEWAY}-nginx"
 LABELS = {"app.kubernetes.io/part-of": "podiumd-minikube", "app.kubernetes.io/component": "gateway"}
 _SELECTOR = ",".join(f"{key}={value}" for key, value in LABELS.items())
@@ -58,11 +67,15 @@ def ngf_values(dns_ip: str) -> Doc:
             "gatewayControllerName": "gateway.nginx.org/nginx-gateway-controller",
             "replicas": 1,
             "resources": NGF_RESOURCES,
-            "snippets": {"enable": False},
+            # The geoblock and the admin allowlist (edge_access) are snippets, as on accp-dimp and podiumd-infra.
+            "snippets": {"enable": True},
         },
         "nginx": {
             "replicas": 1,
-            "container": {"resources": NGF_RESOURCES},
+            # Built on the host and loaded into minikube: never pulled.
+            "image": {"repository": GEOIP2_IMAGE[0], "tag": GEOIP2_IMAGE[1], "pullPolicy": "Never"},
+            "pod": edge_access.nginx_values()["pod"],
+            "container": {"resources": NGF_RESOURCES, **edge_access.nginx_values()["container"]},
             # Needed for ExternalName backends.
             "config": {
                 "dnsResolver": {
@@ -99,6 +112,8 @@ def install() -> None:
     Helm installs a chart's crds/ only once, so NGF's CRDs are applied first, as ExternalsPodiumD does.
     """
     print(f"Installing NGINX Gateway Fabric {NGF_VERSION}...")
+    # The data plane mounts the country database's claim, and nginx loads no configuration without the database.
+    edge_access.refresh_database()
     ngf_crds = process.fetch(["helm", "show", "crds", NGF_CHART, "--version", NGF_VERSION])
     kube.apply(ngf_crds)
     dns_ip = kube.kubectl("get", "svc", "kube-dns", "-n", "kube-system", "-o", "jsonpath={.spec.clusterIP}")
@@ -111,8 +126,25 @@ def install() -> None:
 
 
 def ngf_template() -> str:
-    """Return the NGF chart rendered with its defaults; ngf_values() sets no image."""
+    """Return the NGF chart rendered with its defaults: the controller's image (the data plane's is GEOIP2_IMAGE)."""
     return process.fetch(["helm", "template", *NGF_CHART_ARGS])
+
+
+def geoip2_image() -> str:
+    """Return GEOIP2_IMAGE as an image reference."""
+    return ":".join(GEOIP2_IMAGE)
+
+
+def build_geoip2_image() -> None:
+    """Build GEOIP2_IMAGE on the host from podiumd-infra's Dockerfile unless the host has it; load_images loads it."""
+    image = geoip2_image()
+    if process.run(["docker", "image", "inspect", image], check=False).returncode == 0:
+        return
+    print(f"Building {image} (NGF's nginx with ngx_http_geoip2_module)...")
+    process.run(
+        ["docker", "build", "--build-arg", f"NGF_VERSION={NGF_VERSION}", "-t", image, str(GEOIP2_DOCKERFILE)],
+        capture=False,
+    )
 
 
 def gateway_manifest() -> Doc:
@@ -179,10 +211,11 @@ def _service_port(docs: list[Doc], service: str, port: int | str) -> int:
     raise process.UserError(msg)
 
 
-def route_manifests(docs: list[Doc]) -> list[Doc]:
+def route_manifests(docs: list[Doc], *, guarded: bool = False) -> list[Doc]:
     """Per Ingress host an HTTPRoute in ExternalsPodiumD's shape, plus the ExternalName Services they target.
 
-    An Ingress with FORWARDED_HOST_ANNOTATION sends that host upstream for each of its hosts.
+    An Ingress with FORWARDED_HOST_ANNOTATION sends that host upstream for each of its hosts. guarded: with the
+    admin allowlist (edge_access.guard).
     """
     services: dict[str, Doc] = {}
     routes: list[Doc] = []
@@ -194,7 +227,7 @@ def route_manifests(docs: list[Doc]) -> list[Doc]:
         namespace = manifests.section(doc, "metadata").get("namespace", NAMESPACE)
         for rule in rules:
             forwarded = str(annotations.get(FORWARDED_HOST_ANNOTATION, rule["host"]))
-            service, route = _service_and_route(docs, rule, forwarded, namespace)
+            service, route = _service_and_route(docs, rule, forwarded, namespace, guarded=guarded)
             services[manifests.name_of(service)] = service
             routes.append(route)
     return [*services.values(), *routes]
@@ -204,7 +237,9 @@ def route_manifests(docs: list[Doc]) -> list[Doc]:
 RESPONSE_HEADERS = {"Strict-Transport-Security": "max-age=31536000", "X-Content-Type-Options": "nosniff"}
 
 
-def _service_and_route(docs: list[Doc], rule: Doc, forwarded: str, namespace: str) -> tuple[Doc, Doc]:
+def _service_and_route(  # guarded is the allowlist's part of the route
+    docs: list[Doc], rule: Doc, forwarded: str, namespace: str, *, guarded: bool
+) -> tuple[Doc, Doc]:
     """Return the ExternalName Service and the HTTPRoute for an Ingress rule of namespace."""
     host = str(rule["host"])
     paths: list[Doc] = manifests.section(rule, "http").get("paths") or []
@@ -227,6 +262,21 @@ def _service_and_route(docs: list[Doc], rule: Doc, forwarded: str, namespace: st
         {"name": "X-Forwarded-Proto", "value": "https"},
         {"name": "X-Forwarded-Port", "value": "443"},
     ]
+    filters = [
+        {"type": "URLRewrite", "urlRewrite": {"hostname": forwarded}},
+        {"type": "RequestHeaderModifier", "requestHeaderModifier": {"set": headers}},
+        {"type": "ResponseHeaderModifier", "responseHeaderModifier": {"set": [
+            {"name": name, "value": value} for name, value in RESPONSE_HEADERS.items()
+        ]}},
+    ]  # fmt: skip
+    guard = edge_access.guard(str(backend["name"]), host) if guarded else ""
+
+    def rule_for(prefix: str, *, allowlist: bool) -> Doc:
+        extra = [edge_access.extension()] if allowlist else []
+        return {"matches": [{"path": {"type": "PathPrefix", "value": prefix}}], "filters": [*extra, *filters],
+                "backendRefs": [{"name": backend["name"], "port": port}]}  # fmt: skip
+
+    admin = [rule_for("/admin", allowlist=True)] if guard == "admin" else []
     route = {
         "apiVersion": "gateway.networking.k8s.io/v1",
         "kind": "HTTPRoute",
@@ -236,17 +286,7 @@ def _service_and_route(docs: list[Doc], rule: Doc, forwarded: str, namespace: st
         "spec": {
             "parentRefs": [{"name": GATEWAY, "namespace": EDGE_NAMESPACE}],
             "hostnames": [host],
-            "rules": [{
-                "matches": [{"path": {"type": "PathPrefix", "value": "/"}}],
-                "filters": [
-                    {"type": "URLRewrite", "urlRewrite": {"hostname": forwarded}},
-                    {"type": "RequestHeaderModifier", "requestHeaderModifier": {"set": headers}},
-                    {"type": "ResponseHeaderModifier", "responseHeaderModifier": {"set": [
-                        {"name": name, "value": value} for name, value in RESPONSE_HEADERS.items()
-                    ]}},
-                ],
-                "backendRefs": [{"name": backend["name"], "port": port}],
-            }],
+            "rules": [*admin, rule_for("/", allowlist=guard == "all")],
         },
     }  # fmt: skip
     return service, route
@@ -254,7 +294,7 @@ def _service_and_route(docs: list[Doc], rule: Doc, forwarded: str, namespace: st
 
 def _delete_stale(wanted: dict[tuple[str, str], Doc]) -> None:
     """Delete the edge's labelled objects not in wanted ((kind, name) -> spec) or with another externalName."""
-    kinds = ("HTTPRoute", "Service", "ProxySettingsPolicy", "ClientSettingsPolicy")
+    kinds = ("HTTPRoute", "Service", "ProxySettingsPolicy", "ClientSettingsPolicy", "SnippetsPolicy", "SnippetsFilter")
     live = [
         (kind, item)
         for kind in kinds
@@ -266,6 +306,16 @@ def _delete_stale(wanted: dict[tuple[str, str], Doc]) -> None:
         if spec is None or target != spec.get("externalName"):
             kube.kubectl("delete", kind.lower(), item["metadata"]["name"], "-n", EDGE_NAMESPACE)
             print(f"  deleted {kind} {item['metadata']['name']} ({'retargeted' if spec else 'no longer rendered'})")
+
+
+def has_geoip2() -> bool:
+    """Whether the Gateway's data plane runs GEOIP2_IMAGE's nginx (provision-cluster since the geoblock)."""
+    image = process.run(
+        ["kubectl", "get", "deployment", NGF_SERVICE, "-n", EDGE_NAMESPACE, "-o",
+         "jsonpath={.spec.template.spec.containers[?(@.name=='nginx')].image}"],
+        check=False,
+    ).stdout  # fmt: skip
+    return (image or "").strip() == geoip2_image()
 
 
 def free_edge_ip() -> None:
@@ -288,12 +338,20 @@ def apply(docs: list[Doc], hosts: list[str]) -> None:
         msg = f"NGINX Gateway Fabric is not in namespace {EDGE_NAMESPACE!r}: run `podiumd-minikube provision-cluster`"
         raise process.UserError(msg)
     print("\nApplying the NGINX Gateway Fabric Gateway and routes (gateway.py)...")
+    guarded = has_geoip2()
+    if guarded:
+        edge_access.refresh_database()
+    else:
+        print(
+            f"  WARNING: {NGF_SERVICE} has no geoip2 module, so no geoblock and admin allowlist: run provision-cluster"
+        )
     objects = [
         tls.certificate(tls.CERTIFICATE, EDGE_NAMESPACE, hosts),
         gateway_manifest(),
         proxy_settings_manifest(),
         client_settings_manifest(),
-        *route_manifests(docs),
+        *(edge_access.manifests(GATEWAY_REF, LABELS) if guarded else []),
+        *route_manifests(docs, guarded=guarded),
     ]
     # NGF keeps an ExternalName Service's old target when it changes in place: such a Service is recreated.
     wanted = {(doc["kind"], manifests.name_of(doc)): manifests.section(doc, "spec") for doc in objects}

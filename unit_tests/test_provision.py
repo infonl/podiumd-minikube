@@ -16,6 +16,7 @@ from podiumd_minikube import chart
 from podiumd_minikube import cni
 from podiumd_minikube import dependency
 from podiumd_minikube import disk
+from podiumd_minikube import edge_access
 from podiumd_minikube import gateway
 from podiumd_minikube import manifests
 from podiumd_minikube import memory
@@ -262,6 +263,11 @@ def test_refresh_images_pulls_by_digest_and_loads_under_the_tag(fake_run: FakeRu
     assert fake_run.ran("docker", "save")[0][4] == "c/rebuilt:3"
 
 
+EDGE_IMAGES = " ".join(
+    sorted(["a/app:1.0", "cert-manager:2", "ngf:1", waf.IMAGE, gateway.geoip2_image(), edge_access.DOWNLOADER])
+)
+
+
 def test_provision_runs_every_step_in_order(fake_run: FakeRun, monkeypatch: pytest.MonkeyPatch):
     calls: list[str] = []
     patch_all(
@@ -270,6 +276,7 @@ def test_provision_runs_every_step_in_order(fake_run: FakeRun, monkeypatch: pyte
             (disk, "check"): lambda need: calls.append(f"disk {need.fail_gib}"),
             (provision, "chart_images"): lambda: ["a/app:1.0"],
             (gateway, "ngf_template"): lambda: "image: ngf:1",
+            (gateway, "build_geoip2_image"): lambda: calls.append("build geoip2"),
             (pki, "cert_manager_template"): lambda: "image: cert-manager:2",
             (provision, "load_images"): lambda images: calls.append(f"load {' '.join(images)}"),
             (provision, "remove_old_images"): lambda images: calls.append(f"remove old {' '.join(images)}"),
@@ -294,9 +301,10 @@ def test_provision_runs_every_step_in_order(fake_run: FakeRun, monkeypatch: pyte
     assert [*calls[:-3], *sorted(calls[-3:-1]), calls[-1]] == [
         f"disk {disk.PROVISION.fail_gib}",
         "sync",
+        "build geoip2",
         "start_node",
-        f"load a/app:1.0 cert-manager:2 ngf:1 {waf.IMAGE}",
-        f"remove old a/app:1.0 cert-manager:2 ngf:1 {waf.IMAGE}",
+        f"load {EDGE_IMAGES}",
+        f"remove old {EDGE_IMAGES}",
         "install_crds",
         "install",
         "install_cert_manager",

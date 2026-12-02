@@ -11166,3 +11166,15 @@ with the next `provision-cluster`. GeoIP2 data-plane image: waiting for podiumd-
   The laptop reaches the edge as minikube's Docker network gateway (192.168.49.1 here; minikube picks
   the first free 192.168.x.0/24, colima differs), apps through the pod network 10.244.0.0/16, LAN
   clients behind the laptop's NAT; none is in a GeoIP database.
+- Edge access (Kees: geoblock with database, admin allowlist, RFC 1918 allowed): podiumd-infra PR #264
+  (df34788) as accp-dimp. `edge_access`: SnippetsPolicies ngf-geoblock-module-loader and
+  ngf-geoblock-eer (EER countries; accp's internal ranges, RFC 1918 among them), SnippetsFilter
+  keycloak-admin-allowlist (accp's sources, then RFC 1918, then deny all) on /admin of openzaak, omc,
+  openarchiefbeheer-ui, openbeheer, keycloak and on all of keycloak-admin and grafana; DB-IP Lite
+  Country via Job ngf-geoblock-database onto PVC ngf-geoblock (RWO, standard), mounted read-only in
+  the data plane. NGF: snippets on, data plane `nginx-geoip2:2.9.0-geoip2-r1` built on the host from
+  vendor/podiumd-infra/ngf-geoip2 (registry private), pullPolicy Never. Deviation: no GitHub runner
+  ranges in the geoblock (no runner calls minikube). A deploy skips the rules with a warning until
+  provision-cluster has put the geoip2 data plane in. Host build 17:13-17:15: the module loads (`nginx -t`).
+  Laptop clients come in as RFC 1918, so nothing from the laptop is blocked; the deny path is
+  testable from a pod with a non-EER X-Forwarded-For.
