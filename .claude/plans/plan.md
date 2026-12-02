@@ -11188,3 +11188,12 @@ with the next `provision-cluster`. GeoIP2 data-plane image: waiting for podiumd-
   on / and 403 on /admin (allowlist), 192.168.49.1 200 and 302. provision warns that the Job's
   digest-pinned image is "not in minikube after loading" (`minikube image ls` lists it by tag); it
   pulls on first use.
+
+## helm-charts 2aa681cf on minikube, revision 16 (2026-12-02)
+
+2aa681cf = 07340c93 + #794's 2b7c58e6 (rollback F restores a database backup, docs) + #796 (ClamAV
+exporter `--clamav.retries=1 --clamav.timeout=2s`: a scrape sometimes timed out although clamd
+answered). Same Chart.yaml; tgzs from `.chart-sources/podiumd-07340c93`. Our clamav values set only
+the exporter's resources, so the chart's extraArgs apply. Revision 16, 19:53-20:00 CET, `deploy
+--full` 427 s: clamav-exporter runs with both flags, `clamav_up 1`. podiumd-tests watches clamav_up and
+the scrape duration.
