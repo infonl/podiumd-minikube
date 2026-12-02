@@ -11067,8 +11067,11 @@ manual offers; ZAC (`GET /rest/bag/{PAND|OPENBARE_RUIMTE|WOONPLAATS}/{id}`) and 
 zaakobject validation fetch the objects adres 0363200003761447 links to, which the mock answered 404.
 - ZAC added these three bodies to its kind seed (`scripts/kind/seed/bag-wiremock/__files/`, #7610);
   vendored verbatim from fea49eba2. Its three earlier bodies there are identical to ours.
-- One nginx location serves `/(panden|openbareruimten|woonplaatsen)/<id>` from
-  `bag-<type>-<id>-body.json`. Nummeraanduiding is in ZAC's seed too, not vendored: nothing asks for it.
+- One nginx location serves `/(nummeraanduidingen|panden|openbareruimten|woonplaatsen)/<id>` from
+  `bag-<type>-<id>-body.json`.
 - Deployed 10:03 CET: podiumd-minikube revision 5 only (podiumd and monitoring-logging renders
   unchanged), `deploy --full` 49 s. `tests/test_bag_mock.py` 6 passed: each linked object answers
   through the api-proxy, its self link the api-proxy's URL.
+- Nummeraanduiding 0363200003761447 added at podiumd-tests' request (the ZAC manual lists it too),
+  from the same seed. Deployed 10:05 CET after podiumd-tests' run booking ended: podiumd-minikube
+  revision 6, 68 s; `tests/test_bag_mock.py` 7 passed.

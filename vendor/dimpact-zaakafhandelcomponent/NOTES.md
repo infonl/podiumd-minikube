@@ -10,11 +10,11 @@ changes is in `.claude/plans/plan.md`.
 ## Copied verbatim
 
 - `bag/*.json`
-  ← `scripts/docker-compose/imports/bag-wiremock/__files/`; the pand,
-  openbare ruimte and woonplaats of adres 0363200003761447 ←
-  `scripts/kind/seed/bag-wiremock/__files/` at commit `fea49eba2`
-  (2026-12-02). Its WireMock mappings became `files/bag-mock/nginx.conf`. Read by
-  `templates/bag-mock/`. ZAC's SmartDocuments mappings are not copied:
+  ← `scripts/docker-compose/imports/bag-wiremock/__files/`; the
+  nummeraanduiding, pand, openbare ruimte and woonplaats of adres
+  0363200003761447 ← `scripts/kind/seed/bag-wiremock/__files/` at commit
+  `fea49eba2` (2026-12-02). Its WireMock mappings became
+  `files/bag-mock/nginx.conf`. Read by `templates/bag-mock/`. ZAC's SmartDocuments mappings are not copied:
   SmartDocuments is off in ZAC, as in every reference environment.
 
 ## Written for this project

@@ -1,7 +1,8 @@
 {{/*
 BAG (Kadaster) for the api-proxy: the vendored answers for one address, its
-pand, openbare ruimte and woonplaats, and one search, and files/bag-mock's postcode lookup of that address, served by nginx. The reference environments call Kadaster with a key
-that is not public.
+nummeraanduiding, pand, openbare ruimte and woonplaats, and one search, and
+files/bag-mock's postcode lookup of that address, served by nginx. The
+reference environments call Kadaster with a key that is not public.
 */}}
 apiVersion: v1
 kind: ConfigMap

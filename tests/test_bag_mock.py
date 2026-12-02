@@ -37,7 +37,7 @@ def test_the_postcode_lookup_finds_dam_1():
     assert (address["korteNaam"], address["woonplaatsNaam"]) == ("Dam", "Amsterdam")
 
 
-@pytest.mark.parametrize("link", ["panden", "openbareRuimte", "woonplaats"])
+@pytest.mark.parametrize("link", ["nummeraanduiding", "panden", "openbareRuimte", "woonplaats"])
 def test_the_objects_dam_1_links_to_are_served(link):
     links = json.loads(
         kubectl("exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-sf", f"http://localhost:8080/{ADDRESS}")
