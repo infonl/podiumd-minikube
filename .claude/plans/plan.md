@@ -11140,3 +11140,8 @@ removed them. podiumd's CronJob `redis-ha-label-master` ("Sentinel is off") dele
   redis-ha-0 on it: about 5 s without Redis, still master, AOF reloaded 33339 keys
   (appendfsync everysec). Sent to helm-charts for #754 (CronJob removes the field, or an upgrade
   check); Kees chooses.
+- Source (correction): not a hand patch but our `replicas on`, called by podiumd-tests' chaos run
+  (booking 14:50:30Z, kubectl-patch 14:50:42Z); its `replicas off` never patched spec.sentinel back
+  to null. Helm deploys do not undo `on`'s merge patches (the module says so). podiumd-infra,
+  helm-charts and podiumd-tests' transcripts have no such patch. Open: a deploy that undoes `on`
+  (Kees decides).
