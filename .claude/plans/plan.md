@@ -11126,3 +11126,17 @@ DJANGO_SETTINGS_MODULE; a render check enforces the module and both list items.
 - BRP under --full stays through the Frank!Gateway outway (`manifests.route_outbound`), Kees via
   podiumd-tests: his target path for every environment is WAF -> Frank!Gateway -> NGF -> component,
   so accp-dimp's api-proxy path is not the model here.
+
+## redis-ha: leftover spec.sentinel against the label CronJob (2026-12-02)
+
+podiumd-tests' continuity check (run 2612021417b381) saw redis-ha-s's pods replaced every few
+minutes. RedisReplication `redis-ha` still had `spec.sentinel` (size 3), written 2026-11-30 14:50Z
+by a `kubectl-patch` field manager during the #754 Sentinel rounds (not podiumd-tests, per its
+transcripts). Our 1-pod render has no sentinel and Helm never owned those fields, so no upgrade
+removed them. podiumd's CronJob `redis-ha-label-master` ("Sentinel is off") deleted StatefulSet
+`redis-ha-s` every 2 minutes and the operator recreated it seconds later.
+- 16:05:53 CET, between batch 5 runs: removed `/spec/sentinel` (`kubectl patch --type=json`),
+  deleted `redis-ha-s` and `redis-ha-s-hl`; not recreated since. Operator 0.27.0 rolled
+  redis-ha-0 on it: about 5 s without Redis, still master, AOF reloaded 33339 keys
+  (appendfsync everysec). Sent to helm-charts for #754 (CronJob removes the field, or an upgrade
+  check); Kees chooses.
