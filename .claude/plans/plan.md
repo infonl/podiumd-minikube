@@ -11157,3 +11157,8 @@ accp-dimp runs NGF 2.9.0 (podiumd-tests, read live), podiumd-infra's origin/main
 CVE-2026-123007/123633). `gateway.NGF_VERSION` 2.9.0; `disableHTTP2: true` as podiumd-infra (the WAF
 proxies with HTTP/1.1; both CVEs need HTTP/2; Kees). The chart renders with our values. Goes live
 with the next `provision-cluster`. GeoIP2 data-plane image: waiting for podiumd-infra's Dockerfile.
+- 17:01 CET, at podiumd-tests' pause: `replicas off` deleted the labeller Deployment (its 2 pods had
+  11 restarts each since 2026-11-30), its RBAC, PDBs redis-ha-labeller and redis-ha-sentinel and
+  NetworkPolicy podiumd-redis-ha-sentinel; no other pod replaced or restarted, redis-ha-0 master.
+  It also re-applied the label CronJob's objects (only in the 1-pod render), which Helm already had:
+  kubectl added its last-applied annotation, no change.
