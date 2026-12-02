@@ -84,3 +84,19 @@ def test_off_promotes_the_remaining_redis_pod(switched: list[str], monkeypatch: 
         "master app=redis-ha,redis-role=master",
         f"delete configmap {replicas.MARKER} -n podiumd --ignore-not-found",
     ]
+
+
+def test_off_removes_the_sentinel_that_on_adds():
+    def redis(spec: Doc) -> Doc:
+        return {"apiVersion": "redis.redis.opstreelabs.in/v1beta2", "kind": "RedisReplication",
+                "metadata": {"name": "redis-ha"}, "spec": spec}  # fmt: skip
+
+    one = [redis({"clusterSize": 1})]
+    several = [redis({"clusterSize": 3, "sentinel": {"size": 3}})]
+    patches = replicas.changes(several, one)[1]
+    # A merge patch's null removes the field and is no error when it is already gone.
+    assert patches == {
+        ("redis.redis.opstreelabs.in/v1beta2", "RedisReplication", "redis-ha"): {
+            "spec": {"clusterSize": 1, "sentinel": None}
+        }
+    }
