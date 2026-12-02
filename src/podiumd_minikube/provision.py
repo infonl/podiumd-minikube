@@ -539,7 +539,12 @@ def _provisioned_images() -> list[str]:
     waf_render = serialize_yaml_all(waf.rendered([]))
     edge = f"{gateway.ngf_template()}\n---\n{pki.cert_manager_template()}\n---\n{waf_render}"
     gateway.build_geoip2_image()
-    edge_images = [*manifests.images(edge), gateway.geoip2_image(), edge_access.DOWNLOADER]
+    # By tag, as chart_images(): missing_images matches `minikube image ls`, which lists no digests.
+    edge_images = [
+        *manifests.images(manifests.strip_image_digests(edge)),
+        gateway.geoip2_image(),
+        edge_access.DOWNLOADER,
+    ]
     images = sorted({*chart_images(), *edge_images})
     print(f"{len(images)} image(s) referenced by this chart's fully-enabled render, the edge and cert-manager.")
     return images

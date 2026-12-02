@@ -275,7 +275,7 @@ def test_provision_runs_every_step_in_order(fake_run: FakeRun, monkeypatch: pyte
         {
             (disk, "check"): lambda need: calls.append(f"disk {need.fail_gib}"),
             (provision, "chart_images"): lambda: ["a/app:1.0"],
-            (gateway, "ngf_template"): lambda: "image: ngf:1",
+            (gateway, "ngf_template"): lambda: f"image: ngf:1@{B_DIGEST}",
             (gateway, "build_geoip2_image"): lambda: calls.append("build geoip2"),
             (pki, "cert_manager_template"): lambda: "image: cert-manager:2",
             (provision, "load_images"): lambda images: calls.append(f"load {' '.join(images)}"),

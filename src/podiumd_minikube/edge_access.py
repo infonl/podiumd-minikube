@@ -133,7 +133,9 @@ def extension() -> Doc:
     }
 
 
-DOWNLOADER = "docker.io/curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40"
+# podiumd-infra's, without its digest: provision-cluster loads images by tag, and the kubelet does not match a
+# digest reference to a loaded image (manifests.strip_image_digests).
+DOWNLOADER = "docker.io/curlimages/curl:8.17.0"
 DOWNLOAD_JOB = "ngf-geoblock-database"
 DOWNLOAD_TIMEOUT = "300s"
 # DB-IP publishes a month's file on its first day; until then the previous month's is the newest.
