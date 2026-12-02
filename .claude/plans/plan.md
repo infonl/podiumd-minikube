@@ -11101,3 +11101,10 @@ target for podiumd-tests' upgrade guide F test).
   `manage.py migrate destruction 0030` (0034-0031 unapplied) and `migrate emails 0007` (0009-0008),
   then `helm rollback podiumd 10 --wait`: revision 13, Open Archiefbeheer 2.0.0, ConfigMap
   `openarchiefbeheer-patches` back with sitecustomize.py; Keycloak restarted (features.disabled gone).
+- Rollback F left Open Archiefbeheer 2.0.0 broken (podiumd-tests): every query failed on
+  `column zgw_consumers_service.oas does not exist`; 2.2.0 had also applied zgw_consumers 0023-0029
+  (0026 drops `oas`), simple_certmanager 0003-0007, mozilla_django_oidc_db 0009 and timeline_logger
+  0007, which guide F does not roll back. podiumd-tests sent helm-charts the guide fix; no hand repair.
+- Revision 14, 13:21-13:29 CET: 316574bc (1e9a877c + #795 + #794's 9905bcce: external_registers
+  lists every plugin, render check). `deploy --full` 470 s, values unchanged. Open Archiefbeheer
+  2.2.0, all migrations applied, the ORM reads zgw_consumers_service again.
