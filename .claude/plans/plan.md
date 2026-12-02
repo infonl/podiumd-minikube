@@ -11097,3 +11097,7 @@ target for podiumd-tests' upgrade guide F test).
   `features.disabled` [impersonation, device-flow, ciba].
 - #794's second commit 3ff31053 (render fails without an Open Archiefbeheer mail host): our
   `openarchiefbeheer.settings.email` already sets mailpit:1025, no TLS, defaultFrom.
+- Rollback F (upgrade guide 4.10.3-to-4.11.0), for podiumd-tests, 13:17-13:18 CET: in the 2.2.0 pod
+  `manage.py migrate destruction 0030` (0034-0031 unapplied) and `migrate emails 0007` (0009-0008),
+  then `helm rollback podiumd 10 --wait`: revision 13, Open Archiefbeheer 2.0.0, ConfigMap
+  `openarchiefbeheer-patches` back with sitecustomize.py; Keycloak restarted (features.disabled gone).
