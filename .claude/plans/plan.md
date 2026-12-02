@@ -11059,3 +11059,16 @@ unchanged" for the other 7. podiumd-tests then publishes version 4 with `anyOf` 
 - podiumd-tests then published version 4 with the chart's `anyOf` schema (versions: 1 oneOf, 2 anyOf,
   3 oneOf, 4 anyOf). A copy of the Job (create-required-objecttypen-rerun, deleted afterwards),
   14:24 CET: "schema unchanged" for all 8, no WARNING.
+
+## BAG mock: pand, openbare ruimte and woonplaats of Dam 1 (2026-12-02)
+
+podiumd-tests' `test_bag_object_is_linked_once_and_unlinked` links the BAG object types the ZAC
+manual offers; ZAC (`GET /rest/bag/{PAND|OPENBARE_RUIMTE|WOONPLAATS}/{id}`) and Open Zaak's
+zaakobject validation fetch the objects adres 0363200003761447 links to, which the mock answered 404.
+- ZAC added these three bodies to its kind seed (`scripts/kind/seed/bag-wiremock/__files/`, #7610);
+  vendored verbatim from fea49eba2. Its three earlier bodies there are identical to ours.
+- One nginx location serves `/(panden|openbareruimten|woonplaatsen)/<id>` from
+  `bag-<type>-<id>-body.json`. Nummeraanduiding is in ZAC's seed too, not vendored: nothing asks for it.
+- Deployed 10:03 CET: podiumd-minikube revision 5 only (podiumd and monitoring-logging renders
+  unchanged), `deploy --full` 49 s. `tests/test_bag_mock.py` 6 passed: each linked object answers
+  through the api-proxy, its self link the api-proxy's URL.

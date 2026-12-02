@@ -13,8 +13,8 @@ API_PROXY = f"http://api-proxy.{NAMESPACE}.svc.cluster.local/"
 OUTWAY = f"http://frankgateway-outway.{NAMESPACE}.svc.cluster.local:9080/"
 
 
-def _self_link(base):
-    body = kubectl("exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-sf", f"{base}{ADDRESS}")
+def _self_link(base, path=ADDRESS):
+    body = kubectl("exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-sf", f"{base}{path}")
     return json.loads(body)["_links"]["self"]["href"]
 
 
@@ -35,3 +35,13 @@ def test_the_postcode_lookup_finds_dam_1():
     )  # fmt: skip
     (address,) = json.loads(body)["_embedded"]["adressen"]
     assert (address["korteNaam"], address["woonplaatsNaam"]) == ("Dam", "Amsterdam")
+
+
+@pytest.mark.parametrize("link", ["panden", "openbareRuimte", "woonplaats"])
+def test_the_objects_dam_1_links_to_are_served(link):
+    links = json.loads(
+        kubectl("exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-sf", f"http://localhost:8080/{ADDRESS}")
+    )["_links"]
+    (target,) = links[link] if isinstance(links[link], list) else [links[link]]
+    path = target["href"].removeprefix(API_PROXY)
+    assert _self_link("http://localhost:8080/", path) == target["href"]
