@@ -11145,3 +11145,15 @@ removed them. podiumd's CronJob `redis-ha-label-master` ("Sentinel is off") dele
   to null. Helm deploys do not undo `on`'s merge patches (the module says so). podiumd-infra,
   helm-charts and podiumd-tests' transcripts have no such patch. Open: a deploy that undoes `on`
   (Kees decides).
+- Fix (Kees): `replicas on` leaves ConfigMap `podiumd-minikube-replicas-on`, `off` deletes it, and a
+  deploy runs `off` after its upgrades while it exists (392d531). The 2026-11-30 leftovers
+  (labeller Deployment and RBAC, PDBs redis-ha-labeller and redis-ha-sentinel, NetworkPolicy
+  podiumd-redis-ha-sentinel) predate the marker: `replicas off` by hand at podiumd-tests' next pause.
+
+## NGF 2.9.0, HTTP/2 off (2026-12-02)
+
+ExternalsPodiumD PR 1906 (8fb69ad, 2026-11-17) handed NGF to SSC Hosting and removed its ngf.yml;
+accp-dimp runs NGF 2.9.0 (podiumd-tests, read live), podiumd-infra's origin/main too (nginx 1.31.9,
+CVE-2026-123007/123633). `gateway.NGF_VERSION` 2.9.0; `disableHTTP2: true` as podiumd-infra (the WAF
+proxies with HTTP/1.1; both CVEs need HTTP/2; Kees). The chart renders with our values. Goes live
+with the next `provision-cluster`. GeoIP2 data-plane image: waiting for podiumd-infra's Dockerfile.

@@ -1,9 +1,10 @@
 """NGINX Gateway Fabric, the edge, as ExternalsPodiumD runs it.
 
-As ExternalsPodiumD (pipelines/includes/haven/gateway-api-*.yml, pipelines/
-values/ngf.yml, gateway-api/gateway.yml, dim1 ssl-gateway.yml and
-services-gateway.yml): Gateway API CRDs v1.5.1 standard, NGF 2.6.7 and its
-CRDs in ingress-basic, Gateway public-gateway with http and https listeners, and per
+As ExternalsPodiumD before SSC Hosting took over NGF (its PR 1906; pipelines/
+includes/haven/gateway-api-*.yml, pipelines/values/ngf.yml, gateway-api/
+gateway.yml, dim1 ssl-gateway.yml and services-gateway.yml): Gateway API CRDs
+v1.5.1 standard, NGF (version as accp-dimp and podiumd-infra) and its CRDs
+in ingress-basic, Gateway public-gateway with http and https listeners, and per
 host an HTTPRoute to an ExternalName Service in ingress-basic that names the
 app's Service. Its ProxySettingsPolicy and ClientSettingsPolicy exist only
 live (dimp test and ontw, read 2026-10-13), not in its git. The routes come from the rendered Ingresses, so a
@@ -24,7 +25,7 @@ from podiumd_minikube.paths import NAMESPACE
 
 GATEWAY_API_VERSION = "v1.5.1"
 NGF_CHART = "oci://ghcr.io/nginx/charts/nginx-gateway-fabric"
-NGF_VERSION = "2.6.7"
+NGF_VERSION = "2.9.0"
 NGF_RELEASE = "nginx-gateway-fabric"
 NGF_CHART_ARGS = [NGF_RELEASE, NGF_CHART, "--version", NGF_VERSION]
 GATEWAY = "public-gateway"
@@ -75,6 +76,8 @@ def ngf_values(dns_ip: str) -> Doc:
                     "setIPRecursively": True,
                     "trustedAddresses": [{"type": "CIDR", "value": cni.POD_CIDR}],
                 },
+                # As podiumd-infra: the WAF proxies with HTTP/1.1, and CVE-2026-123007 and CVE-2026-123633 need HTTP/2.
+                "disableHTTP2": True,
             },
             "service": {"type": "ClusterIP"},
         },
