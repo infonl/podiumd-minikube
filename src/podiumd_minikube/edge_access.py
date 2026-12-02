@@ -180,7 +180,13 @@ def download_job() -> Doc:
             "template": {
                 "spec": {
                     "restartPolicy": "Never",
-                    "securityContext": {"runAsNonRoot": True, "seccompProfile": {"type": "RuntimeDefault"}},
+                    # The image's USER is a name (curl_user), which the kubelet cannot check against runAsNonRoot.
+                    "securityContext": {
+                        "runAsNonRoot": True,
+                        "runAsUser": 100,
+                        "runAsGroup": 101,
+                        "seccompProfile": {"type": "RuntimeDefault"},
+                    },
                     "containers": [container],
                     "volumes": [{"name": "database", "persistentVolumeClaim": {"claimName": CLAIM}}],
                 }

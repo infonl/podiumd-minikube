@@ -11178,3 +11178,13 @@ with the next `provision-cluster`. GeoIP2 data-plane image: waiting for podiumd-
   provision-cluster has put the geoip2 data plane in. Host build 17:13-17:15: the module loads (`nginx -t`).
   Laptop clients come in as RFC 1918, so nothing from the laptop is blocked; the deny path is
   testable from a pod with a non-EER X-Forwarded-For.
+- Live 17:27-17:36 CET. First provision-cluster failed: the download Job stuck in
+  CreateContainerConfigError, "container has runAsNonRoot and image has non-numeric user (curl_user)";
+  runAsUser 100 / runAsGroup 101 fixed it (podiumd-infra's Job has the same spec: told). NGF 2.9.0,
+  data plane nginx-geoip2:2.9.0-geoip2-r1, database "DB-IP Lite Country 2026-12"; `deploy --full`
+  33 s (releases unchanged) applied the SnippetsPolicies and SnippetsFilter, all Accepted/Programmed.
+  From the laptop every host answers as before (openzaak /admin 302). From a pod straight to
+  public-gateway-nginx with X-Forwarded-For: 1.1.1.1 403 everywhere (geoblock), 145.100.0.1 (NL) 200
+  on / and 403 on /admin (allowlist), 192.168.49.1 200 and 302. provision warns that the Job's
+  digest-pinned image is "not in minikube after loading" (`minikube image ls` lists it by tag); it
+  pulls on first use.
