@@ -2168,8 +2168,9 @@ podiumd:
     enabled: false
     # Laptop budget: 2 web processes, 1 thread each (image default 4 x 1); not
     # 1 x 1, see openformulieren. The chart ignores settings.uwsgi.
-    # PYTHONPATH and the podiumd-patches volume: podiumd's items for its
-    # open-archiefbeheer#1103 patch (Helm replaces lists).
+    # PYTHONPATH and the podiumd-patches volume: podiumd<4.11: podiumd's items
+    # for its open-archiefbeheer#1103 patch (Helm replaces lists); optional,
+    # since Open Archiefbeheer 2.2.0 (#794) has no ConfigMap openarchiefbeheer-patches.
     extraEnvVars:
       - name: UWSGI_PROCESSES
         value: "2"
@@ -2251,6 +2252,10 @@ podiumd:
             enabled: true
             services_identifiers:
               - objecten-api
+          # Open Archiefbeheer 2.2.0 requires every register plugin; no estate runs Open Product.
+          openproduct:
+            enabled: false
+            services_identifiers: []
         # As ExternalsPodiumD: admin login through Keycloak, with its claim and group settings.
         oidc_db_config_enable: true
         oidc_db_config_admin_auth:
@@ -2350,6 +2355,7 @@ podiumd:
       - name: podiumd-patches
         configMap:
           name: openarchiefbeheer-patches
+          optional: true
     extraVolumeMounts:
       - name: no2fa-settings
         subPath: docker_no2fa.py

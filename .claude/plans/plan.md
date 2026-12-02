@@ -11075,3 +11075,25 @@ zaakobject validation fetch the objects adres 0363200003761447 links to, which t
 - Nummeraanduiding 0363200003761447 added at podiumd-tests' request (the ZAC manual lists it too),
   from the same seed. Deployed 10:05 CET after podiumd-tests' run booking ended: podiumd-minikube
   revision 6, 68 s; `tests/test_bag_mock.py` 7 passed.
+
+## helm-charts verify/combined-4.11.0-open-prs 011f7229 on minikube, revisions 11-12 (2026-12-02)
+
+011f7229 = c6c66370 + #792 (Keycloak features impersonation, device-flow, ciba disabled; master
+`account`/`account-console` clients off) + #794 (Open Archiefbeheer 2.0.0 -> 2.2.0 without
+podiumd's sitecustomize.py patch, ConfigMap `openarchiefbeheer-patches` gone). Same Chart.yaml;
+subchart tgzs copied from `.chart-sources/podiumd-c6c66370`. Revision 10 was c6c66370 (rollback
+target for podiumd-tests' upgrade guide F test).
+- Our `extraEnvVars`/`extraVolumes`/`extraVolumeMounts` repeat podiumd's patch items (Helm
+  replaces lists). The volume is now `optional: true`: 2.2.0 starts with an empty mount, an older
+  chart still loads the patch.
+- Revision 11, 11:41-11:58 CET, FAILED: hook Job `openarchiefbeheer-config` crashlooped,
+  "external_registers.openproduct: Input should be a valid dictionary ... input_value=None".
+  2.2.0's setup_configuration model has a field per register plugin, default None but not
+  Optional, so every plugin must be listed once `external_registers` is set (ExternalsPodiumD and
+  podiumd-infra set openklant and objecten). Added `openproduct: {enabled: false,
+  services_identifiers: []}`; no estate runs Open Product. Reported to helm-charts for #794.
+- Revision 12, 11:59-12:05 CET: `deploy --full` 404 s. Pods on 2.2.0, `/opt/podiumd-patches` empty;
+  migrations destruction 0031-0034 and emails 0008-0009 applied; Keycloak CR
+  `features.disabled` [impersonation, device-flow, ciba].
+- #794's second commit 3ff31053 (render fails without an Open Archiefbeheer mail host): our
+  `openarchiefbeheer.settings.email` already sets mailpit:1025, no TLS, defaultFrom.
