@@ -44,22 +44,26 @@ def switched(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) ->
     request.getfixturevalue("poll_once")
     calls: list[str] = []
     counts = {"redis-ha": 3, "keycloak": 2}
-    monkeypatch.setattr(deploy, "options", lambda **_: deploy.Options())
     monkeypatch.setattr(deploy.Options, "render", lambda _self, *args: manifests.Render(SEVERAL if args else ONE, []))
+    monkeypatch.setattr(
+        kube, "apply", lambda _manifest, *args, **_kwargs: calls.append(f"apply marker {' '.join(args)}")
+    )
+    monkeypatch.setattr(kube, "kubectl", lambda *args, **_kwargs: calls.append(" ".join(args)) or "")
     monkeypatch.setattr(kube, "kubectl_shown", lambda *args, **_kwargs: calls.append(" ".join(args)))
     monkeypatch.setattr(
         kube,
         "get_json",
         lambda resource, *_: {"spec": {"replicas": counts[resource.split("/")[1]]}, "metadata": {}, "status": {}},
     )
-    monkeypatch.setattr(deploy, "is_rolled_out", lambda _statefulset: True)
+    monkeypatch.setattr(kube, "is_rolled_out", lambda _statefulset: True)
     monkeypatch.setattr(kube, "first_pod", lambda selector: calls.append(f"master {selector}"))
     return calls
 
 
 def test_on_patches_creates_and_waits_for_the_chart_counts(switched: list[str]):
-    replicas.switch(on=True)
+    replicas.switch(on=True, selected=deploy.Options())
     assert switched == [
+        "apply marker -n podiumd",
         "apply -n podiumd -f -",
         'patch Keycloak.k8s.keycloak.org/keycloak -n podiumd --type merge -p {"spec": {"instances": 2}}',
         "master app=redis-ha,redis-role=master",
@@ -68,14 +72,15 @@ def test_on_patches_creates_and_waits_for_the_chart_counts(switched: list[str]):
 
 def test_off_fails_while_a_statefulset_keeps_its_pods(switched: list[str]):
     with pytest.raises(process.UserError, match="not at their pod count"):
-        replicas.switch(on=False)
+        replicas.switch(on=False, selected=deploy.Options())
     assert switched[-1] == "delete PodDisruptionBudget.policy/keycloak -n podiumd --ignore-not-found"
 
 
 def test_off_promotes_the_remaining_redis_pod(switched: list[str], monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(replicas, "_counted", list)
-    replicas.switch(on=False)
-    assert switched[-2:] == [
+    replicas.switch(on=False, selected=deploy.Options())
+    assert switched[-3:] == [
         "exec -n podiumd redis-ha-0 -c redis-ha -- redis-cli REPLICAOF NO ONE",
         "master app=redis-ha,redis-role=master",
+        f"delete configmap {replicas.MARKER} -n podiumd --ignore-not-found",
     ]

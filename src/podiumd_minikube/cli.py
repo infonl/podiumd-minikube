@@ -188,7 +188,8 @@ def replicas(argv: list[str]) -> None:
     """Run Redis (3) and Keycloak (2) with the chart's pod counts (on) or one pod each (off), without a deploy."""
     parser = _parser(replicas)
     parser.add_argument("action", choices=["on", "off"])
-    multi_pod.switch(on=parser.parse_args(argv).action == "on")
+    one_pod_profile = deployment.options(full=False, extra=[])
+    multi_pod.switch(on=parser.parse_args(argv).action == "on", selected=one_pod_profile)
 
 
 def reset_namespace(argv: list[str]) -> int:

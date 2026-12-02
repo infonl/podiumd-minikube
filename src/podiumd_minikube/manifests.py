@@ -33,8 +33,6 @@ API_PROXY_URL = "http://api-proxy/"
 OUTWAY_SERVICE = "frankgateway-outway"
 OUTWAY_URL = f"http://{OUTWAY_SERVICE}:9080/"
 OUTBOUND_ANNOTATION = "podiumd-minikube/outbound"
-# ECK resources; ECK renders their StatefulSets and Deployments itself.
-ECK_KINDS = ("Elasticsearch", "Kibana")
 # Laptop budget: these runtimes size themselves by the CPUs they see (all of the
 # host's) and keep memory for throughput; other runtimes ignore the variables.
 # .NET: workstation GC without the background GC, compacting more. glibc: up to

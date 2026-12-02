@@ -33,6 +33,7 @@ from podiumd_minikube import postgres
 from podiumd_minikube import process
 from podiumd_minikube import provision
 from podiumd_minikube import releases
+from podiumd_minikube import replicas
 from podiumd_minikube import tunnel
 from podiumd_minikube import waf
 from podiumd_minikube.objects import Doc
@@ -93,29 +94,6 @@ def test_unfinished_jobs_splits_running_and_failed():
     jobs = [job("done", "Complete"), job("broken", "Failed"), job("busy", None)]
     names = ["done", "broken", "busy", "missing"]
     assert deploy.unfinished_jobs(jobs, names) == (["busy"], ["broken"])
-
-
-def test_rolled_out_needs_current_generation_and_ready_replicas():
-    def workload(generation: int, observed: int, updated: int, ready: int, pods: int = 1) -> dict[str, object]:
-        status = {"observedGeneration": observed, "replicas": pods, "updatedReplicas": updated, "readyReplicas": ready}
-        return {"metadata": {"generation": generation}, "spec": {"replicas": 1}, "status": status}
-
-    assert deploy.is_rolled_out(workload(2, 2, 1, 1))
-    assert not deploy.is_rolled_out(workload(2, 1, 1, 1))
-    assert not deploy.is_rolled_out(workload(2, 2, 1, 0))
-    # The old pod is ready, the new one not yet.
-    assert not deploy.is_rolled_out(workload(2, 2, 1, 1, pods=2))
-
-
-def test_rolled_out_reads_ecks_own_status_for_elasticsearch():
-    def elasticsearch(observed: int, health: str, phase: str) -> dict[str, object]:
-        status = {"observedGeneration": observed, "health": health, "phase": phase}
-        return {"kind": "Elasticsearch", "metadata": {"generation": 2}, "status": status}
-
-    assert deploy.is_rolled_out(elasticsearch(2, "yellow", "Ready"))
-    assert not deploy.is_rolled_out(elasticsearch(2, "green", "ApplyingChanges"))
-    assert not deploy.is_rolled_out(elasticsearch(2, "unknown", "Ready"))
-    assert not deploy.is_rolled_out(elasticsearch(1, "green", "Ready"))
 
 
 def _doc(kind: str, name: str) -> Doc:
@@ -229,6 +207,7 @@ def called(
             (releases, "is_deployed"): lambda _release: True,
             (openbao, "is_unsealed"): bool,
             (provision, "chart_images"): list,
+            (replicas, "is_on"): bool,
         },
     )
     pki.CA_CERT.write_text("")
@@ -270,6 +249,13 @@ def test_deploy_runs_every_step_in_order(fake_run: FakeRun, called: list[str]):
         ["kubectl", "get", "deployment/zac", "-n", NAMESPACE],
     ]
     assert fake_run.stdins[2] == "kind: Namespace\n"
+
+
+def test_deploy_switches_replicas_off_after_a_missed_off(called: list[str], monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(replicas, "is_on", lambda: True)
+    monkeypatch.setattr(replicas, "switch", lambda *, on, **_selected: called.append(f"switch on={on}"))
+    _deploy()
+    assert called[called.index(f"upgrade {releases.PODIUMD} --ca-trust") + 1] == "switch on=False"
 
 
 def test_deploy_installs_without_kiss_website_first_while_its_hook_is_blocked(

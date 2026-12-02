@@ -38,3 +38,26 @@ def test_first_pod_waits_for_a_ready_pod(fake_run: FakeRun, monkeypatch: pytest.
             kube.first_pod("app=keycloak")
     assert timeouts == [kube.POD_TIMEOUT]
     assert fake_run.calls[0][:7] == ["kubectl", "get", "pod", "-n", "podiumd", "-l", "app=keycloak"]
+
+
+def test_rolled_out_needs_current_generation_and_ready_replicas():
+    def workload(generation: int, observed: int, updated: int, ready: int, pods: int = 1) -> dict[str, object]:
+        status = {"observedGeneration": observed, "replicas": pods, "updatedReplicas": updated, "readyReplicas": ready}
+        return {"metadata": {"generation": generation}, "spec": {"replicas": 1}, "status": status}
+
+    assert kube.is_rolled_out(workload(2, 2, 1, 1))
+    assert not kube.is_rolled_out(workload(2, 1, 1, 1))
+    assert not kube.is_rolled_out(workload(2, 2, 1, 0))
+    # The old pod is ready, the new one not yet.
+    assert not kube.is_rolled_out(workload(2, 2, 1, 1, pods=2))
+
+
+def test_rolled_out_reads_ecks_own_status_for_elasticsearch():
+    def elasticsearch(observed: int, health: str, phase: str) -> dict[str, object]:
+        status = {"observedGeneration": observed, "health": health, "phase": phase}
+        return {"kind": "Elasticsearch", "metadata": {"generation": 2}, "status": status}
+
+    assert kube.is_rolled_out(elasticsearch(2, "yellow", "Ready"))
+    assert not kube.is_rolled_out(elasticsearch(2, "green", "ApplyingChanges"))
+    assert not kube.is_rolled_out(elasticsearch(2, "unknown", "Ready"))
+    assert not kube.is_rolled_out(elasticsearch(1, "green", "Ready"))

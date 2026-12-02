@@ -12,6 +12,8 @@ from podiumd_minikube.paths import PROFILE
 
 # Waiting for a restarted pod; Postgres and Keycloak take up to a few minutes.
 POD_TIMEOUT = 300
+# ECK resources; ECK renders their StatefulSets and Deployments itself.
+ECK_KINDS = ("Elasticsearch", "Kibana")
 
 
 def kubectl(*args: str, stdin: str | None = None) -> str:
@@ -122,3 +124,20 @@ def first_pod(selector: str) -> str:
         msg = f"no Ready pod with labels {selector} in namespace {NAMESPACE}: check `kubectl get pod -l {selector}`"
         raise process.UserError(msg)
     return name
+
+
+def is_rolled_out(workload: Doc) -> bool:
+    """Whether a workload runs its current spec and is ready.
+
+    Elasticsearch and Kibana: ECK's own status (its StatefulSets are not rendered); a
+    single node is yellow.
+    """
+    status = workload.get("status", {})
+    current = status.get("observedGeneration", 0) >= workload["metadata"].get("generation", 0)
+    if workload.get("kind") in ECK_KINDS:
+        return current and status.get("health") in {"green", "yellow"} and status.get("phase", "Ready") == "Ready"
+    wanted = workload.get("spec", {}).get("replicas", 1)
+    updated = status.get("updatedReplicas", 0)
+    # readyReplicas also counts old pods while a rollout replaces them.
+    old_gone = status.get("replicas", 0) <= updated
+    return current and updated >= wanted and old_gone and status.get("readyReplicas", 0) >= wanted

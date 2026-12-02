@@ -32,6 +32,7 @@ from podiumd_minikube import postgres
 from podiumd_minikube import process
 from podiumd_minikube import provision
 from podiumd_minikube import releases
+from podiumd_minikube import replicas
 from podiumd_minikube import tunnel
 from podiumd_minikube import upgrade
 from podiumd_minikube import volumes
@@ -330,6 +331,9 @@ def _deploy(selected: Options, command: str, *, every: bool, defer_website: bool
         before = installed_podiumd(found)
         _before_upgrades(renders, before)
     upgraded = _upgrade(selected, found, renders, before, every=every)
+    if replicas.is_on():
+        with timed("replicas off"):
+            replicas.switch(on=False, selected=selected)
     _after_upgrades(command, found, render, upgraded)
     print("\nDeployed.")
     tunnel.setup_tunnel(ask=False)
@@ -379,23 +383,6 @@ def _rendered(selected: Options) -> tuple[list[releases.Release], dict[str, mani
     return found, {release.name: selected.render_release(release) for release in found}
 
 
-def is_rolled_out(workload: Doc) -> bool:
-    """Whether a workload runs its current spec and is ready.
-
-    Elasticsearch and Kibana: ECK's own status (its StatefulSets are not rendered); a
-    single node is yellow.
-    """
-    status = workload.get("status", {})
-    current = status.get("observedGeneration", 0) >= workload["metadata"].get("generation", 0)
-    if workload.get("kind") in manifests.ECK_KINDS:
-        return current and status.get("health") in {"green", "yellow"} and status.get("phase", "Ready") == "Ready"
-    wanted = workload.get("spec", {}).get("replicas", 1)
-    updated = status.get("updatedReplicas", 0)
-    # readyReplicas also counts old pods while a rollout replaces them.
-    old_gone = status.get("replicas", 0) <= updated
-    return current and updated >= wanted and old_gone and status.get("readyReplicas", 0) >= wanted
-
-
 def unfinished_jobs(live: list[Doc], names: list[str]) -> tuple[list[str], list[str]]:
     """Return (running, failed) among the Jobs called names, from `kubectl get job -o json` items live.
 
@@ -431,7 +418,7 @@ def has_zac_boot_failed() -> bool:
 
 def zac_state() -> str | None:
     """ "ready", "failed" (its last boot failed) or None while it boots."""
-    if is_rolled_out(kube.get_json(f"deployment/{ZAC}", "-n", NAMESPACE)):
+    if kube.is_rolled_out(kube.get_json(f"deployment/{ZAC}", "-n", NAMESPACE)):
         return "ready"
     return "failed" if has_zac_boot_failed() else None
 
@@ -488,7 +475,9 @@ class Rollout:
         # One kubectl call per poll: one per workload took 2.4 s with --full.
         found: list[Doc] = kube.get_json(kinds, "-n", NAMESPACE)["items"] if kinds else []
         live = {f"{item['kind'].lower()}/{manifests.name_of(item)}": item for item in found}
-        return [workload for workload in self.workloads if workload not in live or not is_rolled_out(live[workload])]
+        return [
+            workload for workload in self.workloads if workload not in live or not kube.is_rolled_out(live[workload])
+        ]
 
     def settled(self) -> tuple[list[str]] | None:
         """(failed Jobs,) once nothing runs or waits; starts a held ZAC and restarts a failed ZAC boot once."""
@@ -514,7 +503,7 @@ def _wait_ready(render: manifests.Render, held: list[int]) -> None:
     workloads = [
         f"{doc['kind'].lower()}/{manifests.name_of(doc)}"
         for doc in render.docs
-        if doc.get("kind") in {"Deployment", "StatefulSet", *manifests.ECK_KINDS}
+        if doc.get("kind") in {"Deployment", "StatefulSet", *kube.ECK_KINDS}
     ]
     rollout = Rollout(workloads, render.jobs, held)
     # Not `rollout status`: it gives up at the progress deadline (600s), which a

@@ -80,10 +80,10 @@ def start() -> None:
 
     def are_others_ready() -> bool:
         others = [item for item in _workloads() if item["metadata"]["name"] != deploy.ZAC]
-        return all(deploy.is_rolled_out(item) for item in others)
+        return all(kube.is_rolled_out(item) for item in others)
 
     if not polling.wait_until(are_others_ready, timeout=deploy.READY_TIMEOUT, interval=10):
-        stuck = [item["metadata"]["name"] for item in _workloads() if not deploy.is_rolled_out(item)]
+        stuck = [item["metadata"]["name"] for item in _workloads() if not kube.is_rolled_out(item)]
         msg = f"not ready after {deploy.READY_TIMEOUT}s: {', '.join(stuck)}: check `kubectl get pods -n {NAMESPACE}`"
         raise process.UserError(msg)
     if polling.wait_until(deploy.zac_state, timeout=deploy.READY_TIMEOUT, interval=10) == "failed":
