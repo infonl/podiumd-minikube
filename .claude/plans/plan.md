@@ -11302,3 +11302,15 @@ minikube shows the defect as the estates do. tests/test_bag_mock.py: 9 passed.
   pod deleted. podiumd-tests: all green (63 passed, 14 xfailed). Re-upgrade to 579abf41, revision 5,
   17:26-17:34 CET, with OMC's `messageBoxLetter.withoutCoverLetter: true` (Kees, as ontw-dimp):
   OMC 2.4.2, BERICHTENBOX_BRIEF_ZONDER_OPLEGBRIEF=true.
+
+## Open Inwoner's abonnement on kanaal zaken (2026-12-03)
+
+podiumd-tests (handoff fa9fb58): Open Notificaties had no abonnement calling Open Inwoner's
+`/api/openzaak/notifications/webhook/zaken`, kees00 has one. No chart creates it: podiumd-infra seeds it
+after each deploy (`seed.openinwoner_notifications`, infra.yaml seedOpenInwonerNotifications, 198fada).
+Open Inwoner had no Subscription at all; earlier ones on minikube came from podiumd-tests' opt-in
+bootstrap step and went with rollback F's restore. `openinwoner.subscribe_notifications` runs
+podiumd-infra's snippet after the readiness wait when Open Inwoner and Open Notificaties both run:
+client id `opennotificaties` as podiumd-infra, a local secret (podiumd-infra: Key Vault), the script
+and secret on stdin. Seeded live 21:25 CET (abonnement 1a9a0a41); a second run reports "already
+subscribed". About 5 s per deploy (one `kubectl exec`).

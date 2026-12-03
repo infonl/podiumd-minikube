@@ -26,6 +26,7 @@ from podiumd_minikube import manifests
 from podiumd_minikube import memory
 from podiumd_minikube import objecten
 from podiumd_minikube import openbao
+from podiumd_minikube import openinwoner
 from podiumd_minikube import pki
 from podiumd_minikube import polling
 from podiumd_minikube import postgres
@@ -354,6 +355,9 @@ def _after_upgrades(command: str, found: list[releases.Release], render: manifes
             openbao.activate(render)
     with timed("readiness wait"):
         _wait_ready(live, upgraded.held)
+    if openinwoner.is_wanted(render):
+        with timed("Open Inwoner abonnement"):
+            openinwoner.subscribe_notifications()
     # Every profile's images, as provision-cluster: a deploy without --full keeps the others' tags.
     provision.remove_old_node_images(provision.chart_images())
 
