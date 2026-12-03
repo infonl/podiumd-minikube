@@ -11226,3 +11226,25 @@ applicaties refresh (podiumd-chart-44); podiumd-infra's jimme00 has it, the char
   nginx); provision-cluster deletes it before upgrading NGF. Live 09:42-09:43. Check: `kill 1` in the
   nginx container: it restarted in place, ready again within 15 s, no "unknown directive"; from a
   pod X-Forwarded-For 1.1.1.1 403, 145.100.0.1 200.
+
+## Rollback F of #794 (database restore), fresh 4.10.3 -> de0ebcf6 -> 4.10.3 -> de0ebcf6 (2026-12-03)
+
+For podiumd-tests and helm-charts (guide 2b7c58e6: C5 pg_dump before D1; F = scale Open
+Archiefbeheer to 0, pg_restore --clean --if-exists --no-owner, helm rollback).
+- reset-namespace and a fresh podiumd 4.10.3 (published chart) with values.yaml from 29646e3 (the
+  last before Open Archiefbeheer 2.2.0's values), revisions 1-2, 11:00-11:25 CET (1531 s; KISS's
+  website in a second pass). podiumd-tests bootstrapped and created a destruction list.
+- C5 as written (oab-db-backup pod, podiumd's postgres:16.16-alpine pin from docker.io: no mirror;
+  minikube's server is 15): 167 KB. D1: de0ebcf6 (= 4b52974d's podiumd templates and values) with
+  main's values, revision 3, 582 s. podiumd-tests created a second list on 2.2.0.
+- F: scale to 0 fine. pg_restore: exit 1, 12 errors: ownership noise (postgis, spatial_ref_sys, the
+  azure_extension_allow_list emulation) and simple_certmanager_certificate not dropped, referenced
+  by the 2.2.0-only simple_certmanager_signingrequest. `helm rollback podiumd 2` failed (revision 4):
+  fixed-name Jobs openklant-config and openzaak-config, "spec.template: field is immutable"; after
+  deleting the 13 one-shot Jobs (upgrade.EXTERNALS_DELETED_JOBS) revision 5 applied (marked failed
+  only because --wait, our addition, hit ZAC's progress deadline). podiumd-tests: all green (pre
+  list back, post list gone, 25 passed / 5 xfailed).
+- Back to de0ebcf6: revision 6 FAILED, Open Archiefbeheer 2.2.0's migration hit `relation
+  "simple_certmanager_signingrequest" already exists`, the table F leaves behind. Dropped it (empty),
+  migrations ran; revision 7 (12:24-12:30, `--every-release`: the deploy record still held
+  revision 3's render). Six findings to helm-charts via podiumd-tests.
