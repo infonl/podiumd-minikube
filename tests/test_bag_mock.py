@@ -60,7 +60,8 @@ def test_the_objects_dam_1_links_to_are_served(link):
     ],
 )
 def test_only_a_pand_needs_accept_crs_as_the_lvbag(path: str, accept_crs: tuple[str, ...], status: str):
-    url = f"http://localhost:8080/lvbag/individuelebevragingen/v2/{path}"
+    # bag-mock itself: podiumd's api-proxy and outway add Accept-Crs (helm-charts #800).
+    url = f"http://bag-mock:8080/lvbag/individuelebevragingen/v2/{path}"
     answer = kubectl(
         "exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", *accept_crs, url,
     )  # fmt: skip

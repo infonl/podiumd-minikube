@@ -11264,3 +11264,8 @@ minikube shows the defect as the estates do. tests/test_bag_mock.py: 9 passed.
   standplaats, ligplaats) gets 412. 3f9b26b's rule on the adres and the search made ZAC's GET
   /rest/bag/ADRES fail; the mock now answers 412 for those four object types only (podiumd-minikube
   13:40-13:41).
+- helm-charts #800 in 734b25ca (= de0ebcf6 + #800 + #794/#754 docs): podiumd's api-proxy map and a
+  Frank!Gateway global rule lvbag-accept-crs (from the seed Jobs) set Accept-Crs epsg:28992 when a
+  BAG request has none. Revision 10, 13:49-13:55 CET, main's values: both seed Jobs logged
+  `seed: global_rules/lvbag-accept-crs -> 201`; a pand without Accept-Crs answers 200 through the
+  api-proxy and the outway, bag-mock itself still 412 (tests/test_bag_mock.py asks bag-mock directly).
