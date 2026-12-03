@@ -20,7 +20,7 @@ def test_guard_follows_accps_admin_routes(service: str, host: str, guard: str):
 
 
 def test_allowlist_admits_rfc1918_before_deny_all():
-    allowlist = edge_access.manifests({"kind": "Gateway"}, {})[2]
+    allowlist = edge_access.manifests({"kind": "Gateway"}, {})[1]
     value: str = allowlist["spec"]["snippets"][0]["value"]
     lines = value.splitlines()
     assert lines[-1] == "deny all;"
@@ -28,8 +28,8 @@ def test_allowlist_admits_rfc1918_before_deny_all():
 
 
 def test_geoblock_lets_the_internal_ranges_through_and_blocks_the_rest_with_403():
-    loader, geoblock, _allowlist = edge_access.manifests({"kind": "Gateway", "name": "public-gateway"}, {"a": "b"})
-    assert loader["spec"]["snippets"][0]["value"] == "load_module modules/ngx_http_geoip2_module.so;\n"
+    geoblock, _allowlist = edge_access.manifests({"kind": "Gateway", "name": "public-gateway"}, {"a": "b"})
+    assert "load_module" not in str(geoblock)
     http, server = geoblock["spec"]["snippets"]
     assert f"geoip2 {edge_access.MOUNT}/{edge_access.DATABASE} " in http["value"]
     assert all(f"    {cidr} 1;" in http["value"] for cidr in edge_access.RFC1918)

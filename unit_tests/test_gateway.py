@@ -183,7 +183,7 @@ def test_apply_on_a_geoip2_data_plane_adds_the_geoblock_and_guards_admin(
         )
     )
     kinds = [doc["kind"] for doc in applied]
-    assert kinds.count("SnippetsPolicy") == 2
+    assert kinds.count("SnippetsPolicy") == 1
     assert "SnippetsFilter" in kinds
     route = next(doc for doc in applied if doc["kind"] == "HTTPRoute")
     admin, catch_all = route["spec"]["rules"]

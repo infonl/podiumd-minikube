@@ -11216,3 +11216,13 @@ applicaties refresh (podiumd-chart-44); podiumd-infra's jimme00 has it, the char
   SnippetsPolicies; the minikube tunnel had died too (setup-tunnel).
 - Revision 19 (4b52974d = eed41475 + docs/NOTES, `deploy --full --every-release`, 09:30-09:37):
   after an applicatie PATCH in Open Zaak the abonnement's NotificatieResponse is 204.
+- Open Notificaties' Subscription (view-config "Listens to AC notifications"): podiumd-tests found its
+  notifications_api_common Subscription missing; added `notifications_subscriptions_config` as the
+  chart's example (identifier autorisaties, client notificaties, the abonnement's uuid, channel
+  autorisaties). Revision 20 (09:44-09:51, 489 s): the row exists with `_subscription` set.
+- The geoip2 crash after a restart in place, fixed as podiumd-infra 5e7c59c: the image's own
+  nginx.conf loads ngx_http_geoip2_module (as NGF loads njs; NGF never mounts over nginx.conf), tag
+  2.9.0-geoip2-r2, and SnippetsPolicy ngf-geoblock-module-loader is gone (a second load_module stops
+  nginx); provision-cluster deletes it before upgrading NGF. Live 09:42-09:43. Check: `kill 1` in the
+  nginx container: it restarted in place, ready again within 15 s, no "unknown directive"; from a
+  pod X-Forwarded-For 1.1.1.1 403, 145.100.0.1 200.

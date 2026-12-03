@@ -1,4 +1,4 @@
-"""Who may reach the edge, as ExternalsPodiumD's acceptance (accp-dimp) and podiumd-infra (PR #264, df34788).
+"""Who may reach the edge, as ExternalsPodiumD's acceptance (accp-dimp) and podiumd-infra (PR #264, 5e7c59c).
 
 An EER geoblock on every host and an IP allowlist on the admin paths, as NGF snippets. Every client of minikube has an
 RFC 1918 address (the laptop through minikube's Docker network, apps through the pod network), which both rules let
@@ -18,6 +18,8 @@ CLAIM = "ngf-geoblock"
 MOUNT = "/etc/nginx/geoip2"
 DATABASE = "dbip-country-lite.mmdb"
 ALLOWLIST = "keycloak-admin-allowlist"
+# accp-dimp's SnippetsPolicy that loaded the module; deleted before the data plane's image loads it.
+MODULE_LOADER = "ngf-geoblock-module-loader"
 # podiumd-infra's copy of accp-dimp's SnippetsFilter keycloak-admin-allowlist (2026-12-02), source by source.
 ADMIN_SOURCES: dict[str, list[str]] = {
     "Gem": ["2a02:a443:11b3:0:9412:9233:80e:9bcc/128"],
@@ -97,20 +99,22 @@ def _allowlist_lines() -> str:
 
 
 def manifests(target: Doc, labels: dict[str, str]) -> list[Doc]:
-    """Return the module loader, the geoblock (both on target, a Gateway reference) and the admin allowlist."""
+    """Return the geoblock (on target, a Gateway reference) and the admin allowlist.
+
+    The data plane's image loads ngx_http_geoip2_module itself (podiumd-infra 5e7c59c), not SnippetsPolicy
+    MODULE_LOADER: NGF's init container drops the SnippetsPolicy includes on a container restart in place.
+    """
 
     def snippets(kind: str, name: str, spec: Doc) -> Doc:
         metadata = {"name": name, "namespace": EDGE_NAMESPACE, "labels": labels}
         return {"apiVersion": "gateway.nginx.org/v1alpha1", "kind": kind, "metadata": metadata, "spec": spec}
 
-    module = [{"context": "main", "value": "load_module modules/ngx_http_geoip2_module.so;\n"}]
     geoblock = [
         {"context": "http", "value": _geoblock()},
         {"context": "http.server", "value": "if ($ngf_geoblock_block) {\n    return 403;\n}\n"},
     ]
     allowlist = [{"context": "http.server.location", "value": _allowlist_lines()}]
     return [
-        snippets("SnippetsPolicy", "ngf-geoblock-module-loader", {"targetRefs": [target], "snippets": module}),
         snippets("SnippetsPolicy", "ngf-geoblock-eer", {"targetRefs": [target], "snippets": geoblock}),
         snippets("SnippetsFilter", ALLOWLIST, {"snippets": allowlist}),
     ]

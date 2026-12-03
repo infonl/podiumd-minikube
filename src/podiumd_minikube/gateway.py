@@ -34,7 +34,7 @@ NGF_CHART_ARGS = [NGF_RELEASE, NGF_CHART, "--version", NGF_VERSION]
 # as its registry is private. The tag follows NGF_VERSION: the module loads only into the nginx it was built for.
 GEOIP2_IMAGE = (
     "podiumdregistry.azurecr.io/podiumd-infra/nginx-gateway-fabric/nginx-geoip2",
-    f"{NGF_VERSION}-geoip2-r1",
+    f"{NGF_VERSION}-geoip2-r2",
 )
 GEOIP2_DOCKERFILE = CHART_DIR / "vendor" / "podiumd-infra" / "ngf-geoip2"
 GATEWAY = "public-gateway"
@@ -114,6 +114,8 @@ def install() -> None:
     print(f"Installing NGINX Gateway Fabric {NGF_VERSION}...")
     # The data plane mounts the country database's claim, and nginx loads no configuration without the database.
     edge_access.refresh_database()
+    # Before the data plane's image loads the module itself: a second load_module stops nginx.
+    kube.kubectl("delete", "snippetspolicy", edge_access.MODULE_LOADER, "-n", EDGE_NAMESPACE, "--ignore-not-found")
     ngf_crds = process.fetch(["helm", "show", "crds", NGF_CHART, "--version", NGF_VERSION])
     kube.apply(ngf_crds)
     dns_ip = kube.kubectl("get", "svc", "kube-dns", "-n", "kube-system", "-o", "jsonpath={.spec.clusterIP}")

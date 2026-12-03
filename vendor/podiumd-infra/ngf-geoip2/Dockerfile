@@ -23,4 +23,9 @@ FROM ghcr.io/nginx/nginx-gateway-fabric/nginx:${NGF_VERSION}
 USER root
 RUN apk add --no-cache libmaxminddb-libs
 COPY --from=build /src/ngx_http_geoip2_module.so /usr/lib/nginx/modules/ngx_http_geoip2_module.so
+# Loaded by the image's own nginx.conf, as NGF loads njs: NGF's init container rewrites main-includes/main.conf on
+# a container restart in place, without the SnippetsPolicy includes, and nginx then exits on the geoip2 directive.
+RUN sed -i '/^load_module modules\/ngx_http_js_module.so;$/a load_module modules/ngx_http_geoip2_module.so;' \
+        /etc/nginx/nginx.conf \
+    && grep -qx 'load_module modules/ngx_http_geoip2_module.so;' /etc/nginx/nginx.conf
 USER 101:1001

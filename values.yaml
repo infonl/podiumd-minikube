@@ -2007,6 +2007,18 @@ podiumd:
           notification_delivery_max_retries: 5
           notification_delivery_retry_backoff: 3
           notification_delivery_retry_backoff_max: 48
+        # The Subscription that tells Open Notificaties it hears its own autorisaties kanaal (view-config "Listens
+        # to AC notifications"), as the chart's example; the abonnement below is its Open Notificaties side.
+        notifications_subscriptions_config_enable: true
+        notifications_subscriptions_config:
+          items:
+            - identifier: autorisaties
+              callback_url: https://opennotificaties.local/api/v1/callbacks
+              client_id: notificaties
+              secret: notificatiesSecret
+              uuid: 3f0c1d2e-6b7a-4c58-9e21-5a4d8b7c6e10
+              channels:
+                - autorisaties
 
         autorisaties_api_config_enable: True
         autorisaties_api:
