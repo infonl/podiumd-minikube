@@ -11280,3 +11280,15 @@ minikube shows the defect as the estates do. tests/test_bag_mock.py: 9 passed.
   ZAC 5.9.1 then failed on 5.13's schema (zaaktype_cmmn_configuration), as the guide's new "ZAC only
   with a database restore" says. Re-upgrade: Open Archiefbeheer 2.2.0 migrated with no "already
   exists", no migration left; ZAC 5.13.0 2/2. Findings to helm-charts via podiumd-tests.
+- Run 3 with 45762bef's guide (adds ZAC: D1 schema dump and zac-42 CSV exports, F restore): fresh
+  4.10.3 (revision 2), C5 + D1 + D2 45762bef (revision 3; 45762bef moves notifynl-omc-nodep to 0.18.2,
+  so `helm dependency build` on the archive), F (revision 4), re-upgrade (revision 5, 16:08-16:16 CET).
+  ZAC F: `DROP SCHEMA zaakafhandelcomponent CASCADE` as ZAC's user fails ("must be owner of schema"):
+  the schema is the admin's (our init SQL, as podiumd-infra's databases.py), ZAC's user owns its 34
+  tables. Ran instead: drop the tables, views and sequences current_user owns in the schema, then
+  pg_restore -L without the dump's SCHEMA entry (no error). Open Archiefbeheer restore: only our
+  azure_extension_allow_list emulation's 2 errors (the spatial_ref_sys filter works). The rollback's
+  ZAC pod again booted before OPA; deleting it per the guide fixed it. podiumd-tests: OAB and ZAC
+  configuration good after F; Open Zaak 1.29.3 on 1.31's schema breaks documents (tonen_aan_initiator
+  NOT NULL, 22x 500), a new finding for helm-charts. Re-upgrade: OAB 2.2.0 no "already exists", Open
+  Zaak 1.31.1, ZAC 5.13.0.
