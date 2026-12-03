@@ -41,7 +41,7 @@ hardcode, plus a pointer to the full design/build history.
   — operational scripts/docs for real PodiumD environments (Traefik + Ingress
   patterns, cert-manager setup), minus the production TLS/Let's Encrypt
   parts. Its edge is Traefik; this project follows ExternalsPodiumD's NGINX
-  Gateway Fabric instead (see README "Edge").
+  Gateway Fabric instead (`src/podiumd_minikube/gateway.py`).
 
 ## Structure
 
