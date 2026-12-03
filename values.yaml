@@ -2969,6 +2969,10 @@ podiumd:
             zaakCreate: b2a51bd0-df3c-492a-9097-9384fa34060a
             zaakUpdate: 76e9ebe7-edae-4fac-ad3c-834586851ef2
             zaakClose: a8d0026a-afab-48e4-b034-c4d85bb3ca60
+        # As ExternalsPodiumD's ontw-dimp (Dimpact's Centraal Verzenden testplan; Kees): the Berichtenbox letter
+        # for a bericht with attachments is the attachment PDF itself (OMC 2.4.2+).
+        messageBoxLetter:
+          withoutCoverLetter: true
       omc:
         actor:
           id: 3a91832c-f2bd-4f22-8d5b-557b44c0ed38

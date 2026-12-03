@@ -11292,3 +11292,13 @@ minikube shows the defect as the estates do. tests/test_bag_mock.py: 9 passed.
   configuration good after F; Open Zaak 1.29.3 on 1.31's schema breaks documents (tonen_aan_initiator
   NOT NULL, 22x 500), a new finding for helm-charts. Re-upgrade: OAB 2.2.0 no "already exists", Open
   Zaak 1.31.1, ZAC 5.13.0.
+- Run 4 with 579abf41's guide (C5 backs up Open Zaak, Open Klant and Open Archiefbeheer in one db_pod
+  loop; F restores all three; ZAC drops its own objects instead of the schema; the rollback watches ZAC
+  for 5 minutes). Slip of mine: D2 (revision 3) deployed 734b25ca, not 579abf41, because I restored the
+  chart selection from a stale saved copy (OMC 2.3.1 on revision 3); the rollback's apps were the same
+  versions. Restores: ZAC none; each app the azure_extension_allow_list pair; Open Zaak also
+  `function "set_latest_version" already exists` (Open Zaak's trigger function in public survives the
+  table drop; its 1.29.3 and 1.31 bodies are identical). `rollback --wait` clean (revision 4), no ZAC
+  pod deleted. podiumd-tests: all green (63 passed, 14 xfailed). Re-upgrade to 579abf41, revision 5,
+  17:26-17:34 CET, with OMC's `messageBoxLetter.withoutCoverLetter: true` (Kees, as ontw-dimp):
+  OMC 2.4.2, BERICHTENBOX_BRIEF_ZONDER_OPLEGBRIEF=true.
