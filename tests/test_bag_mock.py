@@ -51,9 +51,16 @@ def test_the_objects_dam_1_links_to_are_served(link):
     assert _self_link("http://localhost:8080/", path) == target["href"]
 
 
-@pytest.mark.parametrize(("accept_crs", "status"), [((), "412"), (ACCEPT_CRS, "200")])
-def test_a_pand_needs_accept_crs_as_the_lvbag(accept_crs: tuple[str, ...], status: str):
-    url = "http://localhost:8080/lvbag/individuelebevragingen/v2/panden/0363100012168052"
+@pytest.mark.parametrize(
+    ("path", "accept_crs", "status"),
+    [
+        ("panden/0363100012168052", (), "412"),
+        ("panden/0363100012168052", ACCEPT_CRS, "200"),
+        ("adressen/0363200003761447?expand=panden", (), "200"),
+    ],
+)
+def test_only_a_pand_needs_accept_crs_as_the_lvbag(path: str, accept_crs: tuple[str, ...], status: str):
+    url = f"http://localhost:8080/lvbag/individuelebevragingen/v2/{path}"
     answer = kubectl(
         "exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", *accept_crs, url,
     )  # fmt: skip

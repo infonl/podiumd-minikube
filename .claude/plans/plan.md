@@ -11259,3 +11259,8 @@ search); ZAC sends Accept-Crs itself (its BAG client's @DefaultValue). The outwa
 (podiumd-infra's serverless-pre-function setting `Accept-Crs: epsg:28992`) was on revision 8 only:
 Kees wants a generic chart fix (helm-charts, via podiumd-tests), revision 9 dropped it. Until then
 minikube shows the defect as the estates do. tests/test_bag_mock.py: 9 passed.
+- Correction (podiumd-tests, read through kees00's outway 13:45 CET): the LVBAG answers adressen with
+  or without expand and the address search 200 without Accept-Crs; only a pand (and verblijfsobject,
+  standplaats, ligplaats) gets 412. 3f9b26b's rule on the adres and the search made ZAC's GET
+  /rest/bag/ADRES fail; the mock now answers 412 for those four object types only (podiumd-minikube
+  13:40-13:41).
