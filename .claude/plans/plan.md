@@ -11269,3 +11269,14 @@ minikube shows the defect as the estates do. tests/test_bag_mock.py: 9 passed.
   BAG request has none. Revision 10, 13:49-13:55 CET, main's values: both seed Jobs logged
   `seed: global_rules/lvbag-accept-crs -> 201`; a pand without Accept-Crs answers 200 through the
   api-proxy and the outway, bag-mock itself still 412 (tests/test_bag_mock.py asks bag-mock directly).
+- Rerun with the revised guide (734b25ca: eaa88ada drop-then-restore, Job delete, rollback --wait):
+  fresh 4.10.3 (revisions 1-2, 1415 s), C5, D1 734b25ca (revision 3, 542 s), F (revision 4), re-upgrade
+  (revision 5, 14:56-15:04 CET, `--every-release`). The DO block dropped every table, the 2.2.0-only
+  one included; pg_restore -L still printed 3 `error:` lines: our azure_extension_allow_list emulation
+  (2) and `permission denied for table spatial_ref_sys` on its COPY, which the estates would hit too
+  (the list keeps the TABLE DATA entry). Data right: pre list only, 2.0.0 migrations. The rollback's
+  --wait ended "failed" on ZAC: the new 5.9.1 pod booted before its OPA sidecar ran (localhost:8181
+  refused, no retry) while the old 5.13 pod kept the Deployment at 1/1; deleting the pod fixed it.
+  ZAC 5.9.1 then failed on 5.13's schema (zaaktype_cmmn_configuration), as the guide's new "ZAC only
+  with a database restore" says. Re-upgrade: Open Archiefbeheer 2.2.0 migrated with no "already
+  exists", no migration left; ZAC 5.13.0 2/2. Findings to helm-charts via podiumd-tests.
