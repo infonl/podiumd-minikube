@@ -11248,3 +11248,14 @@ Archiefbeheer to 0, pg_restore --clean --if-exists --no-owner, helm rollback).
   "simple_certmanager_signingrequest" already exists`, the table F leaves behind. Dropped it (empty),
   migrations ran; revision 7 (12:24-12:30, `--every-release`: the deploy record still held
   revision 3's render). Six findings to helm-charts via podiumd-tests.
+
+## BAG mock answers 412 without Accept-Crs, as the LVBAG (open-zaak-23, 2026-12-03)
+
+podiumd-tests: Open Zaak 1.31.1 validates a zaakobject's pand URL with a plain GET; the LVBAG answers
+412 "Gewenste coördinatenstelsel voor geometrie moet worden opgegeven" without Accept-Crs, so ZAC
+cannot link a pand on kees00 and the estates, while bag-mock answered 200. bag-mock now answers 412
+without Accept-Crs for the answers that carry a geometry (the pand, the expanded adres, the address
+search); ZAC sends Accept-Crs itself (its BAG client's @DefaultValue). The outway workaround
+(podiumd-infra's serverless-pre-function setting `Accept-Crs: epsg:28992`) was on revision 8 only:
+Kees wants a generic chart fix (helm-charts, via podiumd-tests), revision 9 dropped it. Until then
+minikube shows the defect as the estates do. tests/test_bag_mock.py: 9 passed.

@@ -13,8 +13,12 @@ API_PROXY = f"http://api-proxy.{NAMESPACE}.svc.cluster.local/"
 OUTWAY = f"http://frankgateway-outway.{NAMESPACE}.svc.cluster.local:9080/"
 
 
-def _self_link(base, path=ADDRESS):
-    body = kubectl("exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-sf", f"{base}{path}")
+# As ZAC sends it; the LVBAG and the mock refuse an answer with a geometry without it.
+ACCEPT_CRS = ("-H", "Accept-Crs: epsg:28992")
+
+
+def _self_link(base, path=ADDRESS, accept_crs=ACCEPT_CRS):
+    body = kubectl("exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-sf", *accept_crs, f"{base}{path}")
     return json.loads(body)["_links"]["self"]["href"]
 
 
@@ -45,3 +49,12 @@ def test_the_objects_dam_1_links_to_are_served(link):
     (target,) = links[link] if isinstance(links[link], list) else [links[link]]
     path = target["href"].removeprefix(API_PROXY)
     assert _self_link("http://localhost:8080/", path) == target["href"]
+
+
+@pytest.mark.parametrize(("accept_crs", "status"), [((), "412"), (ACCEPT_CRS, "200")])
+def test_a_pand_needs_accept_crs_as_the_lvbag(accept_crs: tuple[str, ...], status: str):
+    url = "http://localhost:8080/lvbag/individuelebevragingen/v2/panden/0363100012168052"
+    answer = kubectl(
+        "exec", "-n", NAMESPACE, "deploy/api-proxy", "--", "curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", *accept_crs, url,
+    )  # fmt: skip
+    assert answer == status
