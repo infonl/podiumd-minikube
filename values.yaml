@@ -2094,6 +2094,16 @@ podiumd:
                 - naam: documenten
                 - naam: besluiten
                 - naam: zaaktypen
+            # As ExternalsPodiumD's accp, test and most ontw estates (podiumd-chart-44) and podiumd-infra's
+            # jimme00: Open Notificaties hears its own autorisaties kanaal, so its cached applicaties refresh.
+            # auth_type zgw (helm-charts #797): a fixed token expires after JWT_EXPIRY (1 hour), then 403.
+            - uuid: 3f0c1d2e-6b7a-4c58-9e21-5a4d8b7c6e10
+              callback_url: https://opennotificaties.local/api/v1/callbacks
+              auth_type: zgw
+              auth_client_id: notificaties
+              secret: notificatiesSecret
+              kanalen:
+                - naam: autorisaties
     settings:
       # As ExternalsPodiumD (admins sign in through Keycloak).
       disable2fa: true

@@ -11197,3 +11197,22 @@ answered). Same Chart.yaml; tgzs from `.chart-sources/podiumd-07340c93`. Our cla
 the exporter's resources, so the chart's extraArgs apply. Revision 16, 19:53-20:00 CET, `deploy
 --full` 427 s: clamav-exporter runs with both flags, `clamav_up 1`. podiumd-tests watches clamav_up and
 the scrape duration.
+
+## Open Notificaties' autorisaties abonnement, helm-charts #797, revisions 17-19 (2026-12-02/03)
+
+podiumd-tests (Kees): Open Notificaties subscribes to its own kanaal autorisaties (callback
+https://<opennotificaties>/api/v1/callbacks) on accp, test and most ontw estates, so its cached
+applicaties refresh (podiumd-chart-44); podiumd-infra's jimme00 has it, the chart sets none.
+- Revision 17 (2026-12-02 21:32): a fixed Bearer JWT of client notificaties, signed with minikube's
+  notificatiesSecret. Every callback 403 jwt-expired: vng-api-common refuses a JWT older than
+  JWT_EXPIRY (3600 s), so any fixed token fails after an hour; the estates' 403s too.
+- helm-charts #797 (eed41475): auth_type zgw, Open Notificaties signs a new JWT per callback; a render
+  check refuses the fixed-token form. Ours: auth_type zgw, auth_client_id notificaties (minikube's
+  client; the chart's example says open-notificaties), secret notificatiesSecret, uuid kept.
+- 2026-12-03 after a host reboot: revision 18 (eed41475, 09:07) FAILED: NGF's data plane crashlooped,
+  `unknown directive "geoip2"` (a container restart in place: NGF's init container rewrote
+  main-includes/main.conf without the module loader's include, the http snippet stayed in the
+  includes emptyDir), so the config Jobs could not reach Keycloak. Edge restored by deleting the two
+  SnippetsPolicies; the minikube tunnel had died too (setup-tunnel).
+- Revision 19 (4b52974d = eed41475 + docs/NOTES, `deploy --full --every-release`, 09:30-09:37):
+  after an applicatie PATCH in Open Zaak the abonnement's NotificatieResponse is 204.
