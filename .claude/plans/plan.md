@@ -11388,3 +11388,11 @@ has another variant (x-verwerking KlantContactCentrum, BRPACT-KISS); the iConnec
 not in a local checkout, so podiumd-tests' reading of them is taken, as for ZAC. Revision 6, 17:28-17:34
 CET (450 s): contact-web's ConfigMap carries HAAL_CENTRAAL_USER_HEADER_NAME and the five
 HAAL_CENTRAAL_CUSTOM_HEADERS__ keys. The deploy record now holds the releases' revisions (2269859).
+
+## Combined b2e9fecf: BRP mock masks API keys (helm-charts #815, 2026-12-07)
+
+For podiumd-tests: b2e9fecf = 15f4ef23 + #815 (brp-personen-mock 1.2.10 from the chart's own directory,
+`maskedHeaders` X-API-KEY and Authorization as SensitiveProperties, a checksum annotation that rolls the
+pod). `helm dependency build` on the archive. Revision 7, 18:31-18:38 CET (451 s); the mock's ConfigMap
+has SensitiveProperties__0/1 and its pod restarted. Before that, ZAC's liveness probe was patched to
+/health/live with failureThreshold 3 for podiumd-tests' #736 experiments (16:44) and restored (17:22).
