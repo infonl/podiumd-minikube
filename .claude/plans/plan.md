@@ -11330,3 +11330,7 @@ dcb22c6c) before pg_restore. Before it: start-cluster after the node exited, and
   function drop leaves it). Open Zaak's `set_latest_version already exists` of run 4 is gone. Job
   deletion, `helm rollback podiumd 2 --wait`: revision 4, 3.5 minutes, ZAC 5.9.1 Ready without a
   pod deletion. No redis-ha-s (minikube runs no sentinels).
+- Afterwards, for podiumd-tests' bootstrap and chaos tests: combined dc83bcfd (750def6b + OMC chart
+  0.18.3 with OMC 2.4.3, #791 review fixes; `helm dependency build` on the archive for the new OMC
+  chart) with main's values, revision 5, 13:59-14:12 CET (helm upgrade 719 s). OMC 2.4.3; Open
+  Inwoner's abonnement 70bd77f7 came back with the C5 restore's data, the deploy step found it.
