@@ -11378,3 +11378,13 @@ the Azure restore pair noted. Started on Kees's go, 15:24 CET.
   revision 5, 16:10-16:18. Fix: the deploy record also holds each release's revision, and a release
   whose deployed revision differs from it is upgraded (`deployed.last_revisions`,
   `releases.deployed_revision`, which replaces `is_deployed`).
+
+## KISS BRP protocollering as the iConnect estates (2026-12-07)
+
+Integration team via podiumd-tests: `kiss.settings.haalCentraal.userHeaderName: x-gebruiker` and
+customHeaders x-origin-oin (ZAC's dummy OIN), x-verwerking DigitaleDienstverlening, x-doelbinding per
+zoektype (BRPACT-Totaal for a BSN, BRPACT-ZoekenAlgemeen for both searches). ExternalsPodiumD icat/ontw
+has another variant (x-verwerking KlantContactCentrum, BRPACT-KISS); the iConnect estates' files are
+not in a local checkout, so podiumd-tests' reading of them is taken, as for ZAC. Revision 6, 17:28-17:34
+CET (450 s): contact-web's ConfigMap carries HAAL_CENTRAAL_USER_HEADER_NAME and the five
+HAAL_CENTRAAL_CUSTOM_HEADERS__ keys. The deploy record now holds the releases' revisions (2269859).

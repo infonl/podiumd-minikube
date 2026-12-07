@@ -3284,6 +3284,16 @@ podiumd:
       haalCentraal:
         baseUrl: http://api-proxy/haalcentraal/api/
         apiKey: unused-key # api-proxy needs no key
+        # BRP protocollering as the iConnect estates (integration team), the OIN as ZAC's. ExternalsPodiumD
+        # icat/ontw differs: x-verwerking KlantContactCentrum, doelbinding BRPACT-KISS.
+        userHeaderName: x-gebruiker
+        customHeaders:
+          x-origin-oin: "00000001234567890000"
+          x-verwerking: DigitaleDienstverlening
+          x-doelbinding:
+            RaadpleegMetBurgerservicenummer: BRPACT-Totaal
+            ZoekMetGeslachtsnaamEnGeboortedatum: BRPACT-ZoekenAlgemeen
+            ZoekMetPostcodeEnHuisnummer: BRPACT-ZoekenAlgemeen
       kvk:
         baseUrl: http://api-proxy/api
         apiKey: unused-key # api-proxy needs no key
