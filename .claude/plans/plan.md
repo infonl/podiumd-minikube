@@ -11314,3 +11314,19 @@ podiumd-infra's snippet after the readiness wait when Open Inwoner and Open Noti
 client id `opennotificaties` as podiumd-infra, a local secret (podiumd-infra: Key Vault), the script
 and secret on stdin. Seeded live 21:25 CET (abonnement 1a9a0a41); a second run reports "already
 subscribed". About 5 s per deploy (one `kubectl exec`).
+
+## Rollback F run 5 at helm-charts combined 750def6b (2026-12-07)
+
+For podiumd-tests and helm-charts; 750def6b's guide adds the drop of the apps' own functions (#794
+dcb22c6c) before pg_restore. Before it: start-cluster after the node exited, and `deploy --full` on
+750def6b (12:33 CET): render unchanged against revision 5 (579abf41; only docs and a comment differ).
+- reset, fresh published 4.10.3 with values from 29646e3: revisions 1-2, 12:35-12:56 CET (1173 s).
+- C5 loop and D1 (CSV export, schema dump) as written, 12:56-12:59. The guide's `\copy ... TO
+  'file'` writes in psql's working directory, `/` in the backup pod, which user 70 cannot write:
+  ran it from /tmp and copied the files out (1 and 0 rows).
+- D2: 750def6b with main's values, revision 3, 13:00-13:07 (482 s).
+- F as written, 13:07-13:14: ZAC drop and restore without output; Open Zaak, Open Klant and Open
+  Archiefbeheer each only our azure_extension_allow_list pair (the admin owns that function, so the
+  function drop leaves it). Open Zaak's `set_latest_version already exists` of run 4 is gone. Job
+  deletion, `helm rollback podiumd 2 --wait`: revision 4, 3.5 minutes, ZAC 5.9.1 Ready without a
+  pod deletion. No redis-ha-s (minikube runs no sentinels).
