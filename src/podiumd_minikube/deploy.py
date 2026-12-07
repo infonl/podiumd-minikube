@@ -177,7 +177,9 @@ def installed_podiumd(found: list[releases.Release]) -> manifests.Render:
     """Return what release podiumd has installed; empty before its first install."""
     release = next(release for release in found if release.name == releases.PODIUMD)
     return (
-        releases.installed(release) if releases.is_deployed(release) else manifests.Render(docs=[], large_configmaps=[])
+        releases.installed(release)
+        if releases.deployed_revision(release)
+        else manifests.Render(docs=[], large_configmaps=[])
     )
 
 
@@ -214,15 +216,23 @@ def _prepare(
 
 
 def _changed(found: list[releases.Release], digests: dict[str, str], *, every: bool) -> list[releases.Release]:
-    """Return the releases of found to upgrade: digest changed since the last deploy or not deployed (every: all)."""
-    last = deployed.last_digests()
-    changed = [
-        release
-        for release in found
-        if every or last.get(release.name) != digests[release.name] or not releases.is_deployed(release)
-    ]
+    """Return the releases of found to upgrade (every: all).
+
+    A release is upgraded when its render changed since the last deploy, it has no deployed revision, or its revision
+    is not the one the last deploy left (a `helm rollback` in between).
+    """
+    last, recorded = deployed.last_digests(), deployed.last_revisions()
+    changed: list[releases.Release] = []
     for release in found:
-        if release not in changed:
+        revision = releases.deployed_revision(release)
+        moved = release.name in recorded and recorded[release.name] != revision
+        if every or last.get(release.name) != digests[release.name] or not revision or moved:
+            changed.append(release)
+            if moved:
+                print(
+                    f"\n{release.name}: revision {revision}, not {recorded[release.name]} of the last deploy; upgrading"
+                )
+        else:
             print(
                 f"\n{release.name}: render unchanged since the last deploy; not upgraded (deploy --every-release does)"
             )
@@ -347,7 +357,8 @@ def _after_upgrades(command: str, found: list[releases.Release], render: manifes
     with timed("deploy record, Keycloak client scopes, OpenBao"):
         installed = {release.name: releases.installed(release) for release in found}
         live = combined([installed[RELEASE_NAME], installed[releases.PODIUMD]])
-        deployed.record(command, combined(list(installed.values())), upgraded.digests)
+        revisions = {release.name: releases.deployed_revision(release) for release in found}
+        deployed.record(command, combined(list(installed.values())), upgraded.digests, revisions)
         print()
         keycloak.repair_default_client_scopes(render)
         # As podiumd-infra: an unchanged podiumd release on an unsealed vault needs no activation.

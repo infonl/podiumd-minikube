@@ -50,14 +50,15 @@ def selected(key: str) -> str:
     return f"checkout {checkout(selection.value)}"
 
 
-def record(command: str, render: manifests.Render, digests: dict[str, str]) -> None:
-    """Write the deploy's command, the selections, render.charts and each release's digest to the cluster."""
+def record(command: str, render: manifests.Render, digests: dict[str, str], revisions: dict[str, str]) -> None:
+    """Write the deploy's command, the selections, render.charts and each release's digest and revision."""
     data = {
         "time": datetime.now(UTC).isoformat(timespec="seconds"),
         "command": command,
         **{chart: selected(key) for key, chart in dependency.DEPENDENCIES.items()},
         "charts": json.dumps(render.charts, sort_keys=True),
         "digests": json.dumps(digests, sort_keys=True),
+        "revisions": json.dumps(revisions, sort_keys=True),
     }
     doc = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": CONFIGMAP}, "data": data}
     kube.apply(serialize_yaml_all([doc]), "-n", NAMESPACE)
@@ -73,6 +74,11 @@ def read() -> dict[str, str]:
 def last_digests() -> dict[str, str]:
     """Each release's digest (releases.digest) at the last deploy; {} before one recorded them."""
     return json.loads(read().get("digests") or "{}")
+
+
+def last_revisions() -> dict[str, str]:
+    """Each release's revision after the last deploy; {} before one recorded them."""
+    return json.loads(read().get("revisions") or "{}")
 
 
 def _running(pod: Doc) -> int:

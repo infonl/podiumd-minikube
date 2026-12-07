@@ -114,9 +114,13 @@ def test_digest_follows_the_render_and_the_post_renderer_flags():
     assert releases.digest(render, []) == releases.digest(render, [])
 
 
-def test_is_deployed_reads_the_release_secrets_labels(fake_run: FakeRun):
+def test_deployed_revision_reads_the_release_secrets_labels(fake_run: FakeRun):
     release = releases.Release(releases.PODIUMD, NAMESPACE, Path("p.tgz"), {})
-    assert not releases.is_deployed(release)
-    fake_run.on("kubectl", "get", "secret", stdout="secret/sh.helm.release.v1.podiumd.v4\n")
-    assert releases.is_deployed(release)
-    assert fake_run.calls[0][-3:] == ["owner=helm,name=podiumd,status=deployed", "-o", "name"]
+    assert not releases.deployed_revision(release)
+    fake_run.on("kubectl", "get", "secret", stdout="4\n")
+    assert releases.deployed_revision(release) == "4"
+    assert fake_run.calls[0][-3:] == [
+        "owner=helm,name=podiumd,status=deployed",
+        "-o",
+        "jsonpath={.items[*].metadata.labels.version}",
+    ]

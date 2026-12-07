@@ -153,12 +153,11 @@ def digest(render: manifests.Render, post_render: list[str]) -> str:
     return sha.hexdigest()
 
 
-def is_deployed(release: Release) -> bool:
-    """Whether release has a deployed revision; from its release Secret's labels (helm status decodes the manifest)."""
+def deployed_revision(release: Release) -> str:
+    """Return release's deployed revision, "" when none; from its release Secret's labels (helm status decodes it)."""
     selector = f"owner=helm,name={release.name},status=deployed"
-    return bool(
-        process.output(["kubectl", "get", "secret", "-n", release.namespace, "-l", selector, "-o", "name"]).strip()
-    )
+    labels = ["kubectl", "get", "secret", "-n", release.namespace, "-l", selector]
+    return process.output([*labels, "-o", "jsonpath={.items[*].metadata.labels.version}"]).strip()
 
 
 def upgrade(release: Release, post_render: list[str]) -> None:

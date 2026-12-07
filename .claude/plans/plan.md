@@ -11359,3 +11359,22 @@ Integration team via podiumd-tests: Open Inwoner as test-dimp and ontw-dim2, whi
   after the deploy; Open Inwoner's token lists https://openformulieren-nginx.local/api/v2/forms (200).
 - eIDAS, its loa_settings and the DigiD/eHerkenning loa and acting-subject settings: podiumd-tests'
   bootstrap, which owns those OIDC clients (agreed).
+
+## Rollback F run 6 at helm-charts combined 08658bd4 (2026-12-07)
+
+08658bd4's guide has run 5's points: D1 exports from /tmp with kubectl cp, F waits for the pods to end,
+the Azure restore pair noted. Started on Kees's go, 15:24 CET.
+- reset, fresh published 4.10.3 with values from 29646e3: revisions 1-2, 15:25-15:47 (1296 s).
+  `set-podiumd-version 4.10.3` printed `helm dependency update ... failed (1)`; the deploy's own sync
+  then installed 4.10.3 (not looked into).
+- C5 and D1 extracted from the guide's text and run unchanged, 15:48-15:50 (CSVs 1 and 0 rows).
+- D2 08658bd4 with main's values: revision 3, 15:51-15:59 (559 s).
+- F from the guide's text, 15:59-16:07: one gap, F's ZAC step 2 says "start the zac-db-backup pod as
+  in D1" only in prose, so D1's two commands were inserted. ZAC restore without output; the apps only
+  our azure_extension_allow_list pair. Open Zaak's set_latest_version present with 1 trigger, as in the
+  dump. `helm rollback podiumd 2 --wait`: revision 4, no ZAC pod deleted, no redis-ha-s.
+- Redeploy 08658bd4 with main's values: at 16:08 the deploy skipped podiumd, "render unchanged": the
+  record held revision 3's digest and did not see the helm rollback to revision 2. `--every-release`:
+  revision 5, 16:10-16:18. Fix: the deploy record also holds each release's revision, and a release
+  whose deployed revision differs from it is upgraded (`deployed.last_revisions`,
+  `releases.deployed_revision`, which replaces `is_deployed`).

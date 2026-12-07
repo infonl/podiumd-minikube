@@ -204,7 +204,8 @@ def called(
             (pki, "CA_CERT"): tmp_path / "ca.crt",
             (crds, "keycloak_version"): lambda: None,
             (deployed, "last_digests"): dict,
-            (releases, "is_deployed"): lambda _release: True,
+            (deployed, "last_revisions"): dict,
+            (releases, "deployed_revision"): lambda _release: "1",
             (openbao, "is_unsealed"): bool,
             (provision, "chart_images"): list,
             (replicas, "is_on"): bool,
@@ -489,7 +490,17 @@ def test_deploy_every_release_upgrades_unchanged_ones(called: list[str], monkeyp
 def test_deploy_upgrades_a_release_without_a_deployed_revision(called: list[str], monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(releases, "digest", lambda _render, _post: "same")
     monkeypatch.setattr(deployed, "last_digests", lambda: {RELEASE_NAME: "same", releases.PODIUMD: "same"})
-    monkeypatch.setattr(releases, "is_deployed", lambda release: release.name == RELEASE_NAME)
+    monkeypatch.setattr(releases, "deployed_revision", lambda release: "1" if release.name == RELEASE_NAME else "")
+    _deploy()
+    assert [step for step in called if step.startswith("upgrade")] == [f"upgrade {releases.PODIUMD} --ca-trust"]
+
+
+def test_deploy_upgrades_a_release_rolled_back_since_the_last_deploy(
+    called: list[str], monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(releases, "digest", lambda _render, _post: "same")
+    monkeypatch.setattr(deployed, "last_digests", lambda: {RELEASE_NAME: "same", releases.PODIUMD: "same"})
+    monkeypatch.setattr(deployed, "last_revisions", lambda: {RELEASE_NAME: "1", releases.PODIUMD: "3"})
     _deploy()
     assert [step for step in called if step.startswith("upgrade")] == [f"upgrade {releases.PODIUMD} --ca-trust"]
 
