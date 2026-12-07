@@ -11334,3 +11334,17 @@ dcb22c6c) before pg_restore. Before it: start-cluster after the node exited, and
   0.18.3 with OMC 2.4.3, #791 review fixes; `helm dependency build` on the archive for the new OMC
   chart) with main's values, revision 5, 13:59-14:12 CET (helm upgrade 719 s). OMC 2.4.3; Open
   Inwoner's abonnement 70bd77f7 came back with the C5 restore's data, the deploy step found it.
+
+## Open Inwoner configuration as ExternalsPodiumD test-dimp (handoff e2d30cb, 2026-12-07)
+
+Integration team via podiumd-tests: Open Inwoner as test-dimp and ontw-dim2, which an admin sets by hand.
+- Admin login group sync: test-dimp's values set `sync_pattern: "*"` and `default_groups: []` in the
+  admin-oidc groups_settings; copied (applies at the next deploy's configuration Job).
+- NotificationsConfig.notifications_api_service = notificaties-api (test-dimp's admin selects it): no
+  setup step, so the deploy's Open Inwoner step (`openinwoner.wire_notifications`) sets it before the
+  abonnement. Set live 14:15 CET.
+- ZAC BRP protocollering was already as requested (d97a98d), except raadpleegmet: BRPACT-Totaal as
+  ExternalsPodiumD info/ontw, not the handoff's BRPACT-ZacPersoonBasis.
+- Pending: the Objects API connection (needs the objecttypes the Mijn taken test uses, for Open
+  Object's token permissions), the Open Formulieren link; eIDAS proposed for podiumd-tests' bootstrap,
+  which owns the DigiD and eHerkenning clients.

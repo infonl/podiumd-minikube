@@ -1,7 +1,8 @@
-"""Open Inwoner's abonnement on kanaal zaken of Open Notificaties, as podiumd-infra's seed.openinwoner_notifications.
+"""Open Inwoner's wiring to Open Notificaties that its setup configuration has no step for.
 
-No chart creates it: podiumd-infra seeds it after each deploy (infra.yaml seedOpenInwonerNotifications), through a
-Subscription in Open Inwoner that registers itself. Without it Open Inwoner learns of no zaak change.
+The abonnement on kanaal zaken, as podiumd-infra's seed.openinwoner_notifications: no chart creates it, podiumd-infra
+seeds it after each deploy (infra.yaml seedOpenInwonerNotifications) through a Subscription in Open Inwoner that
+registers itself. The Notificaties service of NotificationsConfig, which ExternalsPodiumD test-dimp's admin selects.
 """
 
 import json
@@ -48,6 +49,14 @@ else:
         raise SystemExit(f"Open Notificaties refused the abonnement: {error.response.text[:500]}") from error
     print(f"Open Inwoner subscribed to kanaal {os.environ['KANAAL']}: {subscription._subscription}")
 """
+# Service notificaties-api comes from values.yaml's zgw_consumers.
+NOTIFICATIONS_SERVICE = """\
+from notifications_api_common.models import NotificationsConfig
+from zgw_consumers.models import Service
+notifications = NotificationsConfig.get_solo()
+notifications.notifications_api_service = Service.objects.get(slug="notificaties-api")
+notifications.save()
+"""
 # podiumd-infra's client id; the secret is local (podiumd-infra: Key Vault, at most 50 characters).
 SETTINGS = {
     "CALLBACK_URL": "https://openinwoner.local/api/openzaak/notifications/webhook/zaken",
@@ -62,10 +71,10 @@ def is_wanted(render: manifests.Render) -> bool:
     return all(render.named("Deployment", name) for name in ("openinwoner", "opennotificaties"))
 
 
-def subscribe_notifications() -> None:
-    """Subscribe Open Inwoner to kanaal zaken; the script reaches the pod on stdin, the secret not in argv."""
-    print("\nSubscribing Open Inwoner to Open Notificaties' kanaal zaken...")
-    script = f"import os\nos.environ.update({json.dumps(SETTINGS)})\n{SUBSCRIBE}"
+def wire_notifications() -> None:
+    """Select the Notificaties service, subscribe to kanaal zaken; the script reaches the pod on stdin, not in argv."""
+    print("\nWiring Open Inwoner to Open Notificaties (service, abonnement on kanaal zaken)...")
+    script = f"{NOTIFICATIONS_SERVICE}import os\nos.environ.update({json.dumps(SETTINGS)})\n{SUBSCRIBE}"
     shell = ["python", "src/manage.py", "shell"]
     kube.kubectl_shown(
         "exec", "-i", "deploy/openinwoner", "-c", "openinwoner", "-n", NAMESPACE, "--", *shell, stdin=script

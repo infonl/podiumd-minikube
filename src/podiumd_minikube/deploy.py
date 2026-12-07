@@ -357,7 +357,7 @@ def _after_upgrades(command: str, found: list[releases.Release], render: manifes
         _wait_ready(live, upgraded.held)
     if openinwoner.is_wanted(render):
         with timed("Open Inwoner abonnement"):
-            openinwoner.subscribe_notifications()
+            openinwoner.wire_notifications()
     # Every profile's images, as provision-cluster: a deploy without --full keeps the others' tags.
     provision.remove_old_node_images(provision.chart_images())
 

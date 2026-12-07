@@ -1178,6 +1178,8 @@ podiumd:
                     - administrators
                   make_users_staff: true
                   sync: true
+                  sync_pattern: "*"
+                  default_groups: []
 
         zgw_consumers_config_enable: true
         zgw_consumers:
