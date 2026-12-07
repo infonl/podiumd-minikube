@@ -11345,6 +11345,17 @@ Integration team via podiumd-tests: Open Inwoner as test-dimp and ontw-dim2, whi
   abonnement. Set live 14:15 CET.
 - ZAC BRP protocollering was already as requested (d97a98d), except raadpleegmet: BRPACT-Totaal as
   ExternalsPodiumD info/ontw, not the handoff's BRPACT-ZacPersoonBasis.
-- Pending: the Objects API connection (needs the objecttypes the Mijn taken test uses, for Open
-  Object's token permissions), the Open Formulieren link; eIDAS proposed for podiumd-tests' bootstrap,
-  which owns the DigiD and eHerkenning clients.
+- Objects API for Mijn taken: Open Object tokenauth item `openinwoner` without permissions (podiumd-tests
+  grants read_only on its own "externe taak" objecttype at test time), Open Inwoner services
+  objecten-api and objecttypen-api (api_key with that token), `objects_api_config` on both.
+- Open Formulieren link: a non-staff Open Formulieren user `openinwoner` with forms.view_form and a token
+  (enough to list forms), set in Open Inwoner's openformsclient Configuration;
+  `openinwoner.link_open_formulieren`, a deploy step, as neither setup configuration has a step for it.
+- ZAC raadpleegmet: BRPACT-ZacPersoonBasis after all. podiumd-tests: the iConnect estates (asse, gron
+  accp/prod, in the SSCHostingSync copy) and the chart default use it; BRPACT-Totaal is only info/ontw,
+  whose target is the BRP mock. podiumd-infra switches kees00 too.
+- Revision 6, 14:22-14:30 CET (532 s): objects_api_config set, groups sync_pattern "*", ZAC's ConfigMap
+  ZacPersoonBasis; the token reads https://objecttypen.local/api/v2/objecttypes (200). Link step run live
+  after the deploy; Open Inwoner's token lists https://openformulieren-nginx.local/api/v2/forms (200).
+- eIDAS, its loa_settings and the DigiD/eHerkenning loa and acting-subject settings: podiumd-tests'
+  bootstrap, which owns those OIDC clients (agreed).

@@ -1,4 +1,4 @@
-"""Open Inwoner's wiring to Open Notificaties that its setup configuration has no step for.
+"""Open Inwoner's wiring to Open Notificaties and Open Formulieren that its setup configuration has no step for.
 
 The abonnement on kanaal zaken, as podiumd-infra's seed.openinwoner_notifications: no chart creates it, podiumd-infra
 seeds it after each deploy (infra.yaml seedOpenInwonerNotifications) through a Subscription in Open Inwoner that
@@ -66,16 +66,48 @@ SETTINGS = {
 }
 
 
-def is_wanted(render: manifests.Render) -> bool:
-    """Whether render runs both Open Inwoner and Open Notificaties."""
-    return all(render.named("Deployment", name) for name in ("openinwoner", "opennotificaties"))
+# The Open Formulieren link, as test-dimp (set by hand there): a non-staff user that may view forms lists them
+# (Open Formulieren's FormAPIPermissions); the form details need no authentication.
+OPEN_FORMULIEREN_TOKEN = "openformulierenOpeninwonerToken"  # nosec B105  # noqa: S105 - local test token
+FORMS_READER = f"""\
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from rest_framework.authtoken.models import Token
+user, _ = get_user_model().objects.get_or_create(username="openinwoner")
+user.user_permissions.set([Permission.objects.get(content_type__app_label="forms", codename="view_form")])
+Token.objects.filter(user=user).exclude(key={OPEN_FORMULIEREN_TOKEN!r}).delete()
+Token.objects.get_or_create(user=user, key={OPEN_FORMULIEREN_TOKEN!r})
+print("Open Formulieren user openinwoner may view forms")
+"""
+FORMS_CLIENT = f"""\
+from openformsclient.models import Configuration
+config = Configuration.get_solo()
+config.api_root = "https://openformulieren-nginx.local/api/v2/"
+config.api_token = {OPEN_FORMULIEREN_TOKEN!r}
+config.save()
+print("Open Inwoner lists Open Formulieren's forms")
+"""
+
+
+def is_wanted(render: manifests.Render, other: str) -> bool:
+    """Whether render runs both Open Inwoner and the Deployment other."""
+    return all(render.named("Deployment", name) for name in ("openinwoner", other))
+
+
+def _shell(app: str, script: str) -> None:
+    """Run script in app's Django shell; it reaches the pod on stdin, so no secret is in argv."""
+    shell = ["python", "src/manage.py", "shell"]
+    kube.kubectl_shown("exec", "-i", f"deploy/{app}", "-c", app, "-n", NAMESPACE, "--", *shell, stdin=script)
 
 
 def wire_notifications() -> None:
-    """Select the Notificaties service, subscribe to kanaal zaken; the script reaches the pod on stdin, not in argv."""
+    """Select Open Inwoner's Notificaties service and subscribe it to kanaal zaken."""
     print("\nWiring Open Inwoner to Open Notificaties (service, abonnement on kanaal zaken)...")
-    script = f"{NOTIFICATIONS_SERVICE}import os\nos.environ.update({json.dumps(SETTINGS)})\n{SUBSCRIBE}"
-    shell = ["python", "src/manage.py", "shell"]
-    kube.kubectl_shown(
-        "exec", "-i", "deploy/openinwoner", "-c", "openinwoner", "-n", NAMESPACE, "--", *shell, stdin=script
-    )
+    _shell("openinwoner", f"{NOTIFICATIONS_SERVICE}import os\nos.environ.update({json.dumps(SETTINGS)})\n{SUBSCRIBE}")
+
+
+def link_open_formulieren() -> None:
+    """Give Open Inwoner an Open Formulieren token that lists the forms."""
+    print("\nLinking Open Inwoner to Open Formulieren...")
+    _shell("openformulieren", FORMS_READER)
+    _shell("openinwoner", FORMS_CLIENT)

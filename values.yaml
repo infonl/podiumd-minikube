@@ -503,8 +503,8 @@ podiumd:
       apiKey:
         value: unused-key
         header: x-api-key
-      # As ExternalsPodiumD ontw-info, the only estate with doelbinding per
-      # zaaktype; podiumd-infra leaves it off. A test OIN replaces its placeholder.
+      # As the iConnect estates (asse, gron accp/prod) and the chart default; a test OIN
+      # replaces theirs. The BRP mock ignores the headers.
       logLevel: "INFO"
       protocollering:
         enabled: true
@@ -516,7 +516,7 @@ podiumd:
           perZaaktype: true
           header: "x-doelbinding"
           zoekmet: "BRPACT-ZoekenAlgemeen"
-          raadpleegmet: "BRPACT-Totaal"
+          raadpleegmet: "BRPACT-ZacPersoonBasis"
         verwerking:
           header: "x-verwerking"
           register: "DigitaleDienstverlening"
@@ -1239,6 +1239,26 @@ podiumd:
               auth_type: zgw
               client_id: notificaties
               secret: notificatiesSecret
+            # Mijn taken, as test-dimp (set by hand there).
+            - identifier: objecten-api
+              label: Objects API
+              api_root: https://objecten.local/api/v2/
+              api_type: orc
+              auth_type: api_key
+              header_key: Authorization
+              header_value: Token objectenOpeninwonerToken
+            - identifier: objecttypen-api
+              label: Objecttypen API
+              api_root: https://objecttypen.local/api/v2/
+              api_type: orc
+              auth_type: api_key
+              header_key: Authorization
+              header_value: Token objectenOpeninwonerToken
+
+        objects_api_config_enable: true
+        objects_api_config:
+          objects_api_identifier: objecten-api
+          objecttypes_api_identifier: objecttypen-api
 
         sites_config_enable: true
         sites_config:
@@ -1620,6 +1640,13 @@ podiumd:
               permissions:
                 - object_type: "11a5f7fd-013e-4e29-9cd1-738249fc3479"
                   mode: read_and_write
+            # Open Inwoner's Mijn taken (test-dimp, set by hand there). No permissions: podiumd-tests grants
+            # read_only on its own "externe taak" objecttype at test time.
+            - identifier: openinwoner
+              token: objectenOpeninwonerToken
+              contact_person: Open Inwoner
+              email: openinwoner@example.com
+              application: Open Inwoner
 
         # As ExternalsPodiumD: admin login through Keycloak, with its claim and group settings.
         oidc_db_config_enable: true

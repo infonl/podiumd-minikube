@@ -355,9 +355,12 @@ def _after_upgrades(command: str, found: list[releases.Release], render: manifes
             openbao.activate(render)
     with timed("readiness wait"):
         _wait_ready(live, upgraded.held)
-    if openinwoner.is_wanted(render):
-        with timed("Open Inwoner abonnement"):
+    if openinwoner.is_wanted(render, "opennotificaties"):
+        with timed("Open Inwoner and Open Notificaties"):
             openinwoner.wire_notifications()
+    if openinwoner.is_wanted(render, "openformulieren"):
+        with timed("Open Inwoner and Open Formulieren"):
+            openinwoner.link_open_formulieren()
     # Every profile's images, as provision-cluster: a deploy without --full keeps the others' tags.
     provision.remove_old_node_images(provision.chart_images())
 
