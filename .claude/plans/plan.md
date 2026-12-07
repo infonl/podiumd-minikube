@@ -11396,3 +11396,5 @@ For podiumd-tests: b2e9fecf = 15f4ef23 + #815 (brp-personen-mock 1.2.10 from the
 pod). `helm dependency build` on the archive. Revision 7, 18:31-18:38 CET (451 s); the mock's ConfigMap
 has SensitiveProperties__0/1 and its pod restarted. Before that, ZAC's liveness probe was patched to
 /health/live with failureThreshold 3 for podiumd-tests' #736 experiments (16:44) and restored (17:22).
+- Then combined e09c5897 (b2e9fecf + #736: ZAC ZGW read timeout 120 s), for podiumd-tests' ZAC REST
+  client timeout check: revision 8, 19:18-19:25 CET (458 s), ZGW_API_CLIENT_MP_REST_READTIMEOUT 120000.
