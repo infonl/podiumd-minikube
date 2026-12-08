@@ -11475,3 +11475,6 @@ openvtb-create-omc-token now set it to their own name through `podiumd-minikube.
   `oneOf`; F restores no Objecten database): revision 5, 13:39-13:48 CET (588 s). The Job published the
   updated version; our four Jobs log no OTEL_SERVICE_NAME warning. frankgateway-inway-seed again needed
   retries (3 pods "no healthy etcd endpoint available") before it completed.
+- Combined 60526b65 (4b139c8b + #817: podiumd's Maykin Jobs set OTEL_SERVICE_NAME; #818 and #719: rollback
+  F's guide text, our two findings) with main's values: revision 6, 14:28-14:34 CET (445 s), all pods
+  Ready; 11 Job containers carry OTEL_SERVICE_NAME (ours and the chart's).
