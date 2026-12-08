@@ -11398,3 +11398,11 @@ has SensitiveProperties__0/1 and its pod restarted. Before that, ZAC's liveness 
 /health/live with failureThreshold 3 for podiumd-tests' #736 experiments (16:44) and restored (17:22).
 - Then combined e09c5897 (b2e9fecf + #736: ZAC ZGW read timeout 120 s), for podiumd-tests' ZAC REST
   client timeout check: revision 8, 19:18-19:25 CET (458 s), ZGW_API_CLIENT_MP_REST_READTIMEOUT 120000.
+
+## helm dependency update retried on network errors (2026-12-08)
+
+The `set-podiumd-version 4.10.3` failure of 2026-12-03 (`helm dependency update ... failed (1)`) did not
+reproduce: the same selection, synced into a copy of the chart directory, fetched podiumd 4.10.3. Its
+stderr is lost; the call ran through `process.run(capture=False)`, so the error carried no stderr and
+had no network retry. `dependency` now runs `helm dependency build` and both `helm dependency update`
+calls through `process.fetch`, as the other helm downloads.

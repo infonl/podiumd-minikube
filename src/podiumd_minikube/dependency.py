@@ -136,12 +136,12 @@ def _build_subcharts(chart: str) -> None:
     if _are_subcharts_fetched(chart):
         return
     try:
-        process.run(["helm", "dependency", "build", chart])
+        process.fetch(["helm", "dependency", "build", chart])
     except process.ProcessError as error:
         if "out of sync" not in error.stderr:
             raise
         print(f"Chart.lock of {chart} is out of sync with its Chart.yaml: running helm dependency update...")
-        process.run(["helm", "dependency", "update", chart], capture=False)
+        process.fetch(["helm", "dependency", "update", chart], shown=True)
 
 
 def sync(versions_file: Path = VERSIONS_FILE, chart_dir: Path = CHART_DIR) -> None:
@@ -198,4 +198,4 @@ def _update(resolved: dict[str, Selection], chart_dir: Path) -> None:
             for chart, selected in resolved.items():
                 text = set_chart_dependency(text, chart, *_chart_reference(selected))
             chart_yaml.write_text(text, encoding="utf-8")
-            process.run(["helm", "dependency", "update", str(chart_dir)], capture=False)
+            process.fetch(["helm", "dependency", "update", str(chart_dir)], shown=True)

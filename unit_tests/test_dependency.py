@@ -73,11 +73,11 @@ def test_sync_updates_and_restores_chart_files_even_when_helm_fails(tmp_path: Pa
     dependency.write("monitoringLogging", "path", str(tmp_path), versions)
     during_update: list[str] = []
 
-    def failing_helm(args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str] | None:
+    def failing_helm(args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
         if args[:3] == ["helm", "dependency", "list"]:
             return subprocess.CompletedProcess(args, 0, MISSING, "")
         if args[:3] == ["helm", "dependency", "build"]:
-            return None
+            return subprocess.CompletedProcess(args, 0, "", "")
         during_update.append((chart_dir / "Chart.yaml").read_text(encoding="utf-8"))
         (chart_dir / "Chart.lock").write_text("changed\n", encoding="utf-8")
         raise process.ProcessError(args, 1, "fetch failed")
