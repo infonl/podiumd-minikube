@@ -11398,6 +11398,12 @@ has SensitiveProperties__0/1 and its pod restarted. Before that, ZAC's liveness 
 /health/live with failureThreshold 3 for podiumd-tests' #736 experiments (16:44) and restored (17:22).
 - Then combined e09c5897 (b2e9fecf + #736: ZAC ZGW read timeout 120 s), for podiumd-tests' ZAC REST
   client timeout check: revision 8, 19:18-19:25 CET (458 s), ZGW_API_CLIENT_MP_REST_READTIMEOUT 120000.
+- podiumd-tests' results: #736 read timeout PASS (19:27-19:37 CET): with ZAC's TLS connections to
+  openzaak.local hanging 330 s, 18 of 18 Open Zaak calls answered 500 after 120.1-120.25 s (300 s
+  before), loggedInUser at most 0.07 s (60.2 s before), at most 5 of 32 HTTP workers busy (30 before),
+  pod NotReady 19:31:44-19:34:10 without restarts, normal 41 s after release (3.6 min at 300 s).
+  BRP protocollering PASS on revision 7 (3 tests; #815 masks X-API-KEY on 9 of 9 mock requests). No
+  change needed here.
 
 ## helm dependency update retried on network errors (2026-12-08)
 
