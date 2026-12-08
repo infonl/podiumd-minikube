@@ -11463,3 +11463,10 @@ For podiumd-tests and helm-charts-bc; every shell block of 4b139c8b's guide extr
 - Guide text, to helm-charts-bc: F's app restore defines IMAGE and db_pod "as in C5" in prose only, so
   its block fails alone; F's apps step 3 ("helm rollback as below") precedes the ZAC bullet, so the
   order (all restores, then Jobs and rollback) is only implied.
+
+## OTEL_SERVICE_NAME on our manage.py Jobs (podiumd-chart-65, 2026-12-08)
+
+podiumd-tests: helm-charts #817 gives podiumd's Maykin Jobs OTEL_SERVICE_NAME (the Job's name), which
+our release's Jobs do not get. openarchiefbeheer-, openformulieren- and openklant-create-superuser and
+openvtb-create-omc-token now set it to their own name through `podiumd-minikube.otelServiceNameEnv`
+(as #817's `podiumd.otelServiceNameEnv`). Live at the next deploy.

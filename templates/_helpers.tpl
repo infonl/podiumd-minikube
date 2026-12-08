@@ -30,3 +30,12 @@ spec:
                 port:
                   number: {{ .port | default 80 }}
 {{- end -}}
+
+{{/*
+A Maykin app's manage.py warns "No OTEL_SERVICE_NAME environment variable set" without it,
+also with OpenTelemetry off (podiumd-chart-65); a Job that runs manage.py gets its own name.
+*/}}
+{{- define "podiumd-minikube.otelServiceNameEnv" -}}
+- name: OTEL_SERVICE_NAME
+  value: {{ . | quote }}
+{{- end -}}

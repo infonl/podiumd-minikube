@@ -52,6 +52,7 @@ spec:
             - configMapRef:
                 name: openklant
           env:
+            {{- include "podiumd-minikube.otelServiceNameEnv" "openklant-create-superuser" | nindent 12 }}
             - name: DJANGO_SUPERUSER_USERNAME
               value: {{ .Values.podiumd.openklant.configuration.superuser.username | quote }}
             - name: DJANGO_SUPERUSER_PASSWORD

@@ -38,6 +38,7 @@ spec:
             - configMapRef:
                 name: openformulieren
           env:
+            {{- include "podiumd-minikube.otelServiceNameEnv" "openformulieren-create-superuser" | nindent 12 }}
             - name: DJANGO_SUPERUSER_USERNAME
               value: {{ .Values.podiumd.openformulieren.configuration.superuser.username | quote }}
             - name: DJANGO_SUPERUSER_PASSWORD

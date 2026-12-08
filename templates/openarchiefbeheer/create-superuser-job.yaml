@@ -49,6 +49,7 @@ spec:
             - configMapRef:
                 name: openarchiefbeheer
           env:
+            {{- include "podiumd-minikube.otelServiceNameEnv" "openarchiefbeheer-create-superuser" | nindent 12 }}
             - name: DJANGO_SETTINGS_MODULE
               value: openarchiefbeheer.conf.docker
             - name: DJANGO_SUPERUSER_USERNAME
