@@ -11442,3 +11442,6 @@ templates of Solr, Keycloak, its operator and the 9 nginx sidecars.
   `deploy --full --set podiumd.objecten.create_required_objecttypen_job.updateExistingVersions={Productaanvraag-Dimpact}`:
   revision 10, 12:30-12:37 CET (431 s); version 2 equals 4b139c8b's schema. Not in values.yaml, so the
   next deploy drops the entry, as step 2 asks.
+  podiumd-tests' rerun (20261208-113811_minikube_full_26120811381838): 23 passed, 2 xfailed
+  (podiumd-chart-59, line/polygon geometry); the KvK-vestiging productaanvraag passes without its
+  podiumd-chart-42 xfail. E9 not needed: their forms take the newest published version.
