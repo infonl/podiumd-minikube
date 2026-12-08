@@ -11424,3 +11424,14 @@ setting belongs in the chart (helm-charts #794), for podiumd-tests' known-issues
 Registered as podiumd-chart-65 (Low): 13 config and create-superuser Jobs of 9 Maykin apps warn, since
 each app's setup_env() warns without OTEL_SERVICE_NAME even when OTEL_SDK_DISABLED is True. podiumd-tests'
 BRP protocollering tests (1917650, reading the BRP mock log) passed on revision 8, 3 of 3.
+
+## Combined 4b139c8b on minikube, revision 9 (2026-12-08)
+
+For podiumd-tests' 4.11 round: helm-charts verify/combined-4.11.0-open-prs 4b139c8b (release 8b13e2b2 +
+open PRs, with #816's re-published image digests and #788's PDB docs), archived as
+`.chart-sources/podiumd-4b139c8b`; Chart.yaml as e09c5897, so the subchart tgzs were copied from it. Our
+`openzaak.extraEnvVars` already holds CELERY_MAX_AGE (#757's default). The first attempt stopped at
+11:32 before Helm with `context "minikube" does not exist`: podiumd-tests' `az aks get-credentials`
+rewrote ~/.kube/config while our deploy read it (it now leaves the file alone during a minikube deploy
+booking). Revision 9, 11:33-11:41 CET (539 s, helm upgrade 436 s); the new digests are in the pod
+templates of Solr, Keycloak, its operator and the 9 nginx sidecars.
