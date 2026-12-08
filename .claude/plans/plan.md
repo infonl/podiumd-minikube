@@ -11412,3 +11412,12 @@ reproduce: the same selection, synced into a copy of the chart directory, fetche
 stderr is lost; the call ran through `process.run(capture=False)`, so the error carried no stderr and
 had no network retry. `dependency` now runs `helm dependency build` and both `helm dependency update`
 calls through `process.fetch`, as the other helm downloads.
+
+## Open Archiefbeheer 2.2.0 OTEL_SERVICE_NAME: nothing set, as ExternalsPodiumD (2026-12-08)
+
+podiumd-tests' handoff item (2.2.0 warns "No OTEL_SERVICE_NAME environment variable set" in its config
+Job and every `manage.py`; no test fails). ExternalsPodiumD sets neither OTEL_SERVICE_NAME nor
+OTEL_SDK_DISABLED for Open Archiefbeheer on any branch, and plans no change; its one 2.2.0 branch
+(feature/ontw-mayk-podiumd-4.11.0-oab-2.2.0, mayk/ontw) sets only the image and empties extraEnvVars,
+extraVolumes and extraVolumeMounts. podiumd-infra sets none either. minikube keeps the warning; the
+setting belongs in the chart (helm-charts #794), for podiumd-tests' known-issues write-up.
