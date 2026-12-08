@@ -11421,3 +11421,6 @@ OTEL_SDK_DISABLED for Open Archiefbeheer on any branch, and plans no change; its
 (feature/ontw-mayk-podiumd-4.11.0-oab-2.2.0, mayk/ontw) sets only the image and empties extraEnvVars,
 extraVolumes and extraVolumeMounts. podiumd-infra sets none either. minikube keeps the warning; the
 setting belongs in the chart (helm-charts #794), for podiumd-tests' known-issues write-up.
+Registered as podiumd-chart-65 (Low): 13 config and create-superuser Jobs of 9 Maykin apps warn, since
+each app's setup_env() warns without OTEL_SERVICE_NAME even when OTEL_SDK_DISABLED is True. podiumd-tests'
+BRP protocollering tests (1917650, reading the BRP mock log) passed on revision 8, 3 of 3.
