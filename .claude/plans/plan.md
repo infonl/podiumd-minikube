@@ -11470,3 +11470,8 @@ podiumd-tests: helm-charts #817 gives podiumd's Maykin Jobs OTEL_SERVICE_NAME (t
 our release's Jobs do not get. openarchiefbeheer-, openformulieren- and openklant-create-superuser and
 openvtb-create-omc-token now set it to their own name through `podiumd-minikube.otelServiceNameEnv`
 (as #817's `podiumd.otelServiceNameEnv`). Live at the next deploy.
+- Back to 4b139c8b after the rerun, with main's values (cf252df included) and C2's one-time
+  `updateExistingVersions={Productaanvraag-Dimpact}` (the fresh 4.10.3 install had created version 1 with
+  `oneOf`; F restores no Objecten database): revision 5, 13:39-13:48 CET (588 s). The Job published the
+  updated version; our four Jobs log no OTEL_SERVICE_NAME warning. frankgateway-inway-seed again needed
+  retries (3 pods "no healthy etcd endpoint available") before it completed.
