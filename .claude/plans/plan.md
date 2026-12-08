@@ -11445,3 +11445,21 @@ templates of Solr, Keycloak, its operator and the 9 nginx sidecars.
   podiumd-tests' rerun (20261208-113811_minikube_full_26120811381838): 23 passed, 2 xfailed
   (podiumd-chart-59, line/polygon geometry); the KvK-vestiging productaanvraag passes without its
   podiumd-chart-42 xfail. E9 not needed: their forms take the newest published version.
+
+## Rollback F rerun at helm-charts combined 4b139c8b (2026-12-08)
+
+For podiumd-tests and helm-charts-bc; every shell block of 4b139c8b's guide extracted and run unchanged
+(`<mirror>/` as `docker.io/`, rollback revision 2).
+- reset, fresh published 4.10.3 with values from 29646e3: revisions 1-2, 12:45-13:07 CET (1303 s);
+  `set-podiumd-version 4.10.3` ran without the 12-03 error. pabc-seed-job's first pod failed, its retry
+  completed.
+- C5 and D1 13:09-13:12, no errors (dumps 533/212/165/126 KB, CSVs 1 and 0 rows). C6 n/a: no mirror.
+- D2 4b139c8b with main's values: revision 3, 13:12-13:22 (636 s). frankgateway-inway-seed's first two
+  pods: APISIX "has no healthy etcd endpoint available" while its etcd started; the Job completed.
+- F 13:25-13:33: ZAC restore without `error:`; Open Zaak, Open Klant and Open Archiefbeheer only our
+  azure_extension_allow_list pair. `helm rollback podiumd 2 --wait`: revision 4, ZAC 5.9.1 Ready without a
+  pod deletion; no redis-ha-s (1 Redis replica, no sentinels). podiumd-tests: markers pre only in all
+  three databases, OAB 2.0.0 141 migrations and no 2.2.0-only tables, smoke as before the upgrade.
+- Guide text, to helm-charts-bc: F's app restore defines IMAGE and db_pod "as in C5" in prose only, so
+  its block fails alone; F's apps step 3 ("helm rollback as below") precedes the ZAC bullet, so the
+  order (all restores, then Jobs and rollback) is only implied.
