@@ -11435,3 +11435,10 @@ open PRs, with #816's re-published image digests and #788's PDB docs), archived 
 rewrote ~/.kube/config while our deploy read it (it now leaves the file alone during a minikube deploy
 booking). Revision 9, 11:33-11:41 CET (539 s, helm upgrade 436 s); the new digests are in the pod
 templates of Solr, Keycloak, its operator and the 9 nginx sidecars.
+- Upgrade guide step C2 (Productaanvraag-Dimpact `anyOf`, podiumd-chart-42), asked by podiumd-tests after
+  test_required_objecttypen_have_the_charts_schema failed: the type's only version (1, 2026-12-07, `oneOf`)
+  equalled podiumd-4.10.3's Productaanvraag-Dimpact.json, created by 4.10.3's create-required-objecttypen-job
+  at the reset of rollback F run 6; the upgrades since kept it, as designed. Step 2 as a one-time
+  `deploy --full --set podiumd.objecten.create_required_objecttypen_job.updateExistingVersions={Productaanvraag-Dimpact}`:
+  revision 10, 12:30-12:37 CET (431 s); version 2 equals 4b139c8b's schema. Not in values.yaml, so the
+  next deploy drops the entry, as step 2 asks.
