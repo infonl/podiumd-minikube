@@ -11478,3 +11478,22 @@ openvtb-create-omc-token now set it to their own name through `podiumd-minikube.
 - Combined 60526b65 (4b139c8b + #817: podiumd's Maykin Jobs set OTEL_SERVICE_NAME; #818 and #719: rollback
   F's guide text, our two findings) with main's values: revision 6, 14:28-14:34 CET (445 s), all pods
   Ready; 11 Job containers carry OTEL_SERVICE_NAME (ours and the chart's).
+
+## helm-charts #819 (podiumd-chart-66, a fresh install migrates each Maykin app once), 2026-12-08
+
+For podiumd-tests: fresh installs with `--set podiumd.openzaak.replicaCount=2 podiumd.openklant.replicaCount=2`
+(the migrate pre-install hook renders only above 1 replica; minikube's own values keep 1).
+- 1dd911f2 (on release 8b13e2b2: zac chart 1.0.355, brp-personen-mock 1.2.9; `helm dependency build`
+  needs charts/mi-data in the archive), contact-web also 2: FAILED, `failed pre-install:
+  Job/podiumd/openzaak-migrate not ready`. The Job copied envFrom (DJANGO_SETTINGS_MODULE
+  openzaak.conf.docker_no2fa) but not the web container's env, volumes and mounts, so our settings
+  module was missing; manage.py swallows the ModuleNotFoundError and fails on the dummy database
+  ("Please supply the ENGINE value"). The estates are not hit (extra* only on openformulieren, objecten,
+  opennotificaties); reported, fixed in e77ee7cb.
+- e77ee7cb: migrate hooks Complete before the Deployments, Open Zaak and Open Klant web pods 0 restarts,
+  contact-web at 2 replicas restarted once (23505 duplicate key on pg_class: KISS's own race).
+- Combined d97f457d with main's values: revision 3 (514 s). Then 46c15149 (39d68b63: the hook waits with
+  pg_isready, 384Mi/768Mi): fresh install 15:48-16:09 CET (1251 s), both migrate Jobs 0 restarts (Open
+  Klant 13 s, Open Zaak 55 s, Deployments after them), peaks 307 and 155 MB, contact-web at 1 replica
+  0 restarts. Then 46c15149 with main's values: revision 3, 16:09-16:16 (415 s), replicas 1.
+- A deploy stopped by hand leaves `.minikube-lock` held by the dead deploy: `cluster-lock break --yes`.
