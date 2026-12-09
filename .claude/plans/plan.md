@@ -11529,4 +11529,5 @@ core (splits 0, shards 0, `split_queries_by_interval` 15m); three parallel 5-min
 18.7 s at load 6.9. During a tier the node's 8 CPUs are busy, hence 30-60 s. With a literal
 prefilter `|~ "(?i)(err|fatal|crit|alert|emerg|fail|severe)"` (a superset of the positive regex)
 right after the selector: 1.3 s with the same result. Sent to podiumd-tests; Loki stays at 1 CPU as
-podiumd-infra, the edge at 60 s as the estates.
+podiumd-infra, the edge at 60 s as the estates. Result: podiumd-tests c0fc8c6 adds the prefilter;
+the log check answers in 25 s on minikube after a full tier.
