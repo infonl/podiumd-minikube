@@ -11497,3 +11497,15 @@ For podiumd-tests: fresh installs with `--set podiumd.openzaak.replicaCount=2 po
   Klant 13 s, Open Zaak 55 s, Deployments after them), peaks 307 and 155 MB, contact-web at 1 replica
   0 restarts. Then 46c15149 with main's values: revision 3, 16:09-16:16 (415 s), replicas 1.
 - A deploy stopped by hand leaves `.minikube-lock` held by the dead deploy: `cluster-lock break --yes`.
+
+## OMC: `whitelist.message.allowed` override declined (podiumd-tests, 2026-12-09)
+
+podiumd-tests (handoff b6a8fd2, omc-7) asked to force
+`ZGW_WHITELIST_MESSAGE_ALLOWED: "false"` through `omc.extraEnvVars` on 4.11.0
+(chart notifynl-omc-nodep 0.18.3). Declined: ExternalsPodiumD (dim1, icat
+ontw) writes `allowed: false` without an override, so the chart's
+`default "true"` renders "true" there too; podiumd-infra leaves it at the
+chart default "true". Not new on 4.11.0: `default` always turned the boolean
+false into "true"; only the string "false" reached OMC before 0.18, and
+minikube never set the string. minikube stays at "true" until
+ExternalsPodiumD sets an override.
