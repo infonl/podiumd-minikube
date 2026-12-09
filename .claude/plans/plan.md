@@ -11517,3 +11517,16 @@ podiumd-tests asked for verify/combined-4.11.0-open-prs at b8ad6b41 (ZAC 5.13 vi
 values.yaml comment differ (the branch was rebased; Chart.yaml unchanged, so charts/ and Chart.lock
 were reused): `deploy --full` 10:59 CET, 48 s, render unchanged for all three releases, podiumd stays
 revision 3 with ZAC 5.13.0. `.podiumd-versions.yaml` selects `.chart-sources/podiumd-b8ad6b41`.
+
+## Loki: podiumd-tests' error-line query gets 504 after a full tier (podiumd-tests, 2026-12-09)
+
+podiumd-tests (handoff 485915f) asked for a higher Loki CPU limit or a longer Grafana datasource
+timeout: its 15-minute error-line query (one positive `|~` and about 90 `!~` regexes) took 30-60 s
+after a full tier on b8ad6b41 and hit the edge's 60 s. Declined, measured directly at Loki over
+10:40-10:55 CET on a calm node: the query 13.7 s, its first stage alone 3.2 s, the selector 0.1 s.
+loki-0 was throttled in 91 periods in 20 h, so the 1 CPU limit does not bind. The query runs on one
+core (splits 0, shards 0, `split_queries_by_interval` 15m); three parallel 5-minute queries took
+18.7 s at load 6.9. During a tier the node's 8 CPUs are busy, hence 30-60 s. With a literal
+prefilter `|~ "(?i)(err|fatal|crit|alert|emerg|fail|severe)"` (a superset of the positive regex)
+right after the selector: 1.3 s with the same result. Sent to podiumd-tests; Loki stays at 1 CPU as
+podiumd-infra, the edge at 60 s as the estates.
