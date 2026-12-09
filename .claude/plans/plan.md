@@ -11509,3 +11509,11 @@ chart default "true". Not new on 4.11.0: `default` always turned the boolean
 false into "true"; only the string "false" reached OMC before 0.18, and
 minikube never set the string. minikube stays at "true" until
 ExternalsPodiumD sets an override.
+
+## Combined b8ad6b41 on minikube (podiumd-tests, 2026-12-09)
+
+podiumd-tests asked for verify/combined-4.11.0-open-prs at b8ad6b41 (ZAC 5.13 via #719/#736, #819,
+#821, #786) to verify zac-7/zac-9 and rerun the full tier. Against 46c15149 only docs and a
+values.yaml comment differ (the branch was rebased; Chart.yaml unchanged, so charts/ and Chart.lock
+were reused): `deploy --full` 10:59 CET, 48 s, render unchanged for all three releases, podiumd stays
+revision 3 with ZAC 5.13.0. `.podiumd-versions.yaml` selects `.chart-sources/podiumd-b8ad6b41`.
