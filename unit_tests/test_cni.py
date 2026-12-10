@@ -34,5 +34,7 @@ def test_apply_applies_the_manifest_and_waits_for_the_agent(fake_run: FakeRun):
     ]
 
 
-def test_values_give_the_agent_gogc_50():
-    assert {"name": "GOGC", "value": "50"} in cni.values()["extraEnv"]
+def test_values_give_the_agent_and_operator_gogc_50():
+    values = cni.values()
+    assert {"name": "GOGC", "value": "50"} in values["extraEnv"]
+    assert {"name": "GOGC", "value": "50"} in values["operator"]["extraEnv"]

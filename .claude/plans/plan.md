@@ -11573,3 +11573,21 @@ podiumd revision 4 (helm upgrade 387 s), monitoring-logging revision 3 (63 s).
   (+92 over the baseline), no `GOGC=50` unlike the agent. Open Archiefbeheer +125 MiB is two warm
   uWSGI workers (PSS 115-119 MiB each): the baseline is low, not a leak. Grafana 219 MiB, of which
   136 MiB file cache.
+
+## Memory: Solr C1 only, cilium-operator GOGC=50 (2026-12-10)
+
+Found in the settled figures after combined 3dc200b2 (see above): Solr's heap is small (about 50 MiB
+live, 83-96 MiB committed, metaspace 72 MiB), yet each node held 320-340 MiB anonymous memory with
+87-92 threads; it ran with C2. cilium-operator had grown to 122-144 MiB without the agent's GOGC=50.
+
+- Solr: `-XX:TieredStopAtLevel=1` in `manifests.SOLR_ENV` (`GC_TUNE`), as ZooKeeper, ZAC, Keycloak and
+  Elasticsearch. Revision 6 (11:48-11:57 CET, 505 s). After a smoke run and 5 idle minutes: 3 nodes
+  928 -> 552 MiB, anon 195-199 MiB and 48-51 threads per node. Part of it is the restart (2 days up
+  before); the settled number follows after a full tier.
+- cilium-operator: `GOGC=50` in `operator.extraEnv` (`cni.GO_GC`, shared with the agent), applied with
+  `cni.write_manifest` and `cni.apply`. 122 -> 50 MiB 5 minutes after the restart; settled number
+  pending.
+- Node after both: 16.4 GiB against the 17.5 GiB budget (16.8 before).
+- Warm-up smoke: 233 passed, 1 failed (log check: openvtb-worker `send_cloudevent` got 400 from Open
+  Notificaties' cloudevents endpoint 16 times, last at 11:15 CET during podiumd-tests' #824 rolling
+  restarts; passed to podiumd-tests).

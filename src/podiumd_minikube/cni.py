@@ -29,6 +29,8 @@ START_ARGS = [
 # Laptop budget: limits give the agent and operator a GOMEMLIMIT (limit_runtimes).
 AGENT_RESOURCES = {"requests": {"cpu": "50m", "memory": "192Mi"}, "limits": {"memory": "512Mi"}}
 OPERATOR_RESOURCES = {"requests": {"cpu": "10m", "memory": "64Mi"}, "limits": {"memory": "192Mi"}}
+# As the control plane (provision.CONTROL_PLANE_ENV): collect at 1.5x the live heap.
+GO_GC = [{"name": "GOGC", "value": "50"}]
 
 
 def values() -> Doc:
@@ -65,12 +67,11 @@ def values() -> Doc:
         "extraConfig": {"bpf-sock-rev-map-max": "16384"},
         # A cilium-config change alone does not restart the agent; the checksum annotation does.
         "rollOutCiliumPods": True,
-        "operator": {"replicas": 1, "resources": OPERATOR_RESOURCES, "rollOutPods": True},
+        "operator": {"replicas": 1, "resources": OPERATOR_RESOURCES, "rollOutPods": True, "extraEnv": GO_GC},
         "identityAllocationMode": "crd",
         "policyEnforcementMode": "default",
         "resources": AGENT_RESOURCES,
-        # As the control plane (provision.CONTROL_PLANE_ENV): collect at 1.5x the live heap.
-        "extraEnv": [{"name": "GOGC", "value": "50"}],
+        "extraEnv": GO_GC,
     }
 
 
