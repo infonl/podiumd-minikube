@@ -11593,3 +11593,9 @@ live, 83-96 MiB committed, metaspace 72 MiB), yet each node held 320-340 MiB ano
   cloudevent from 2026-12-09 was stored while Open Notificaties answered 500, so every retry got 400 as
   a duplicate; revision 5 restarted the worker and Celery delivered the final try again. podiumd-tests'
   log check now covers these lines.
+- After podiumd-tests' full tier (20261210-113659, 1440 passed, 4 failed; ZAC's reindex errors were
+  HTTP 404 and `objectType 'overige' wordt niet ondersteund` from the ZGW APIs, not Solr): Solr 3
+  nodes 648 MiB (771 after a full tier before, 928 after 2 days), anon about 230 MiB, 60-66 threads
+  and live heap 50-52 MiB per node; cilium-operator 49 MiB. Node 17.6 GiB against the 17.5 GiB budget
+  (test_memory fails): Loki 617 MiB (+230; up 2 days, GOGC 50, next GC at 495 MB) and Postgres 562
+  MiB (+100) after a day of deploys, rolling restarts and the tier.
