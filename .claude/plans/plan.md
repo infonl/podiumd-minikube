@@ -11599,3 +11599,13 @@ live, 83-96 MiB committed, metaspace 72 MiB), yet each node held 320-340 MiB ano
   and live heap 50-52 MiB per node; cilium-operator 49 MiB. Node 17.6 GiB against the 17.5 GiB budget
   (test_memory fails): Loki 617 MiB (+230; up 2 days, GOGC 50, next GC at 495 MB) and Postgres 562
   MiB (+100) after a day of deploys, rolling restarts and the tier.
+
+## Frank!Gateway chaos tests on minikube (podiumd-tests, 2026-12-10)
+
+podiumd-tests asked for two destructive tests on OpenBao (ours): a throwaway consumer partner-c
+registered and removed with `openbao-consumers`, and StatefulSet podiumd-openbao scaled to 0 for at
+most 2 minutes. Agreed: the consumer cache is 300 s per APISIX worker (hardcoded in podiumd's
+`files/frankgateway/openbao-client.lua`, no setting); the static seal unseals OpenBao on start and its
+storage is Postgres, so the data survives scale 0. Run 14:04-14:11 CET: both passed. partner-c was
+refused within the cache time; during the outage the inway admitted partner-a (default stale_ttl
+3600) and refused the others with 401/403, no 5xx. podiumd-openbao-0 came back unsealed by itself.
