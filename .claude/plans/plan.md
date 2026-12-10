@@ -11531,3 +11531,45 @@ prefilter `|~ "(?i)(err|fatal|crit|alert|emerg|fail|severe)"` (a superset of the
 right after the selector: 1.3 s with the same result. Sent to podiumd-tests; Loki stays at 1 CPU as
 podiumd-infra, the edge at 60 s as the estates. Result: podiumd-tests c0fc8c6 adds the prefilter;
 the log check answers in 25 s on minikube after a full tier.
+
+## Combined 3dc200b2 and monitoring-logging 2ad57762 on minikube (podiumd-tests, 2026-12-10)
+
+podiumd-tests asked for verify/combined-4.11.0-open-prs at 3dc200b2 (#823, #824, #825, #827) and
+feature/monitoring-logging-1.0.19-grafana-provider at 2ad57762 (#822). Archived as
+`.chart-sources/podiumd-3dc200b2` (podiumd's Chart.yaml unchanged: charts/ and Chart.lock reused)
+and `.chart-sources/podiumd-2ad57762` (monitoring-logging 1.0.19 bumps alloy 1.6.2 -> 1.12.1 and
+kube-prometheus-stack 83 -> 90: `helm dependency build`). `deploy --full` 09:32-09:40 CET, 520 s:
+podiumd revision 4 (helm upgrade 387 s), monitoring-logging revision 3 (63 s).
+
+- #823: `objecten.configuration.extraOidcUrls: [https://objecttypen.local]`, since objecttypen.local
+  routes to Open Object here as the old objecttypen hostname does on the estates. The Keycloak client
+  `objecten` gets its redirect URI and web origin; the host was already in objecten's ALLOWED_HOSTS.
+  podiumd-tests' admin login on objecttypen.local XPASSed in smoke (232 passed).
+- #827: every podiumd app in values.yaml already lists `.svc.cluster.local`, and the deploy printed
+  no cluster-name NOTES warning (#790), so the migration script has nothing to change here. The script
+  reads top-level keys; ours sit under `podiumd:`.
+- #825: the Elasticsearch digest pin is stripped (`manifests.strip_image_digests`) and kept as
+  annotation `podiumd-minikube/image-digests`: openinwoner-elasticsearch carries sha256:5dde04a9.
+- #822: ConfigMap `monitoring/frankgateway-dashboard` rendered with an empty `frankgateway.json`, so
+  Grafana logged `failed to load dashboard ... error=EOF` every 30 s. The template reads
+  `dashboards/metricsfrankgateway.json` (slash missing since helm-charts a2e6e7fe moved the files to
+  `dashboards/metrics/`). Not minikube-specific; podiumd-tests sent the fix to helm-charts.
+- #824: for podiumd-tests' rolling-restart test, the main Deployments of openzaak,
+  opennotificaties, objecten, openklant, openformulieren, openinwoner, openarchiefbeheer,
+  referentielijsten, openbeheer and openvtb scaled to 2 replicas by hand (`kubectl scale`, 09:43-09:44),
+  back to 1 after the test. Found by podiumd-tests: our own `extraEnvVars` of openzaak,
+  openformulieren, openinwoner, openarchiefbeheer and openvtb replace podiumd's list, so they lacked
+  `UWSGI_HOOK_MASTER_START: "unix_signal:15 gracefully_kill_them_all"` (5 of 10 rolling restarts gave
+  a 502; with it 1 of 12). Added as anchor `uwsgi-graceful-stop`, as the 4.11.0 upgrade guide tells the
+  estates. Revision 5 (10:34-10:43, 502 s, `--set podiumd.<app>.replicaCount=2` to keep the test's
+  replicas), with monitoring-logging revision 4 from 2ad57762 merged with 33292a87 (#828, `git
+  merge-tree`, `.chart-sources/podiumd-2ad57762+33292a87`): the dashboard ConfigMap holds 5087 bytes.
+  podiumd-tests' rounds with the hook on all 10 apps: 5 of 33 rolling restarts still gave a 502
+  (baseline 5 of 30); the endpoint-removal race (no preStop wait) dominates on minikube. The hook stays
+  for parity with the upgrade guide. Back to 1 replica at 11:48.
+- Memory, settled 09:41 before the scaling: node 16.9 of the 17.5 GiB `--full` budget. Solr: live heap
+  about 50 MiB, committed 83-96 MiB, metaspace 72 MiB, yet about 310 MiB anonymous per node; it runs
+  with C2 (`SOLR_ENV` lacks `-XX:TieredStopAtLevel=1`, which ZooKeeper has). cilium-operator 144 MiB
+  (+92 over the baseline), no `GOGC=50` unlike the agent. Open Archiefbeheer +125 MiB is two warm
+  uWSGI workers (PSS 115-119 MiB each): the baseline is low, not a leak. Grafana 219 MiB, of which
+  136 MiB file cache.

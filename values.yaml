@@ -611,6 +611,10 @@ podiumd:
       - &python-bytecode-cache
         name: PYTHONPYCACHEPREFIX
         value: /tmp/pycache
+      # As podiumd's own list, which this one replaces (podiumd-chart-56): uWSGI finishes running requests on SIGTERM.
+      - &uwsgi-graceful-stop
+        name: UWSGI_HOOK_MASTER_START
+        value: "unix_signal:15 gracefully_kill_them_all"
     autoscaling:
       enabled: false
     flower:
@@ -1114,6 +1118,7 @@ podiumd:
       - name: DIGID_METADATA
         value: /app/media/metadata
       - *python-bytecode-cache
+      - *uwsgi-graceful-stop
     worker:
       replicaCount: 1
     lowLatencyWorker:
@@ -1457,6 +1462,9 @@ podiumd:
       # Open Object only (podiumd >= 4.10): podiumd's create-required-objecttypen
       # Job calls oidcUrl's API with this superuser token (manifests.fixup_merged_objecten).
       oidcUrl: https://objecten.local
+      # objecttypen.local routes to Open Object too; its admin login needs a redirect URI (podiumd >= 4.11).
+      extraOidcUrls:
+        - https://objecttypen.local
       secrets:
         keycloak_client_secret: keycloakObjectenClientSecret
         create_required_objecttypen_token: objectenRequiredObjecttypenToken
@@ -2223,6 +2231,7 @@ podiumd:
       - name: UWSGI_PROCESSES
         value: "2"
       - *python-bytecode-cache
+      - *uwsgi-graceful-stop
     # replicaCount, worker, beat and nginx already default to 1.
     tags:
       redis: false
@@ -2624,6 +2633,7 @@ podiumd:
       - name: DISABLE_2FA
         value: "True"
       - *python-bytecode-cache
+      - *uwsgi-graceful-stop
     settings:
       # Laptop budget: 2 web processes (image default 4); 1 thread each, as the image and ExternalsPodiumD.
       # Not 1 x 1: a request that calls the app itself would block.
@@ -2950,6 +2960,7 @@ podiumd:
       - name: NOTIFICATIONS_SOURCE
         value: openvtb
       - *python-bytecode-cache
+      - *uwsgi-graceful-stop
     settings:
       # Laptop budget: 1 web process (chart 2); the chart's 2 threads stay.
       uwsgi:
