@@ -11589,5 +11589,7 @@ live, 83-96 MiB committed, metaspace 72 MiB), yet each node held 320-340 MiB ano
   pending.
 - Node after both: 16.4 GiB against the 17.5 GiB budget (16.8 before).
 - Warm-up smoke: 233 passed, 1 failed (log check: openvtb-worker `send_cloudevent` got 400 from Open
-  Notificaties' cloudevents endpoint 16 times, last at 11:15 CET during podiumd-tests' #824 rolling
-  restarts; passed to podiumd-tests).
+  Notificaties' cloudevents endpoint 16 times at 11:15 CET). Known issue open-notificaties-2: a
+  cloudevent from 2026-12-09 was stored while Open Notificaties answered 500, so every retry got 400 as
+  a duplicate; revision 5 restarted the worker and Celery delivered the final try again. podiumd-tests'
+  log check now covers these lines.
