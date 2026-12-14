@@ -11646,3 +11646,18 @@ without theirs).
 - Budget lowered 17.5 -> 16 GiB (the user, same day), so the test stays about as strict as before the
   change. The minimum `--full` node cap stays 17.5 GiB (`memory.FULL_NODE_MB`, split from the budget):
   the node still holds its 1.5-2.5 GiB of caches, and a 16 GiB cap thrashed before.
+- Baseline refreshed (cca0da4) at 16:35 CET, an hour after podiumd-tests' 14:57-15:34 tier: node
+  15950 MiB against 16 GiB, containers 14901 MiB.
+
+## Restarts after laptop suspend: cert-manager's clock check, no change (2026-12-14)
+
+- cert-manager controller (48 restarts): its `/livez` includes `clockHealth` (v1.19.3), which fails
+  when the wall clock and Go's monotonic clock differ by more than 5 minutes. Suspend stops the
+  monotonic clock: at the resume of 09:12 CET it read "out of sync ... by 19h7m55s", the liveness probe
+  (8 x 10 s) failed and the kubelet restarted it at 09:13 (exit 0, Completed). One restart per resume,
+  by design: a fresh process has no skew, and its timers (renewals, backoffs) run on the monotonic
+  clock. AKS nodes never suspend; no change.
+- cilium-operator: no restarts since its pod of 2026-12-10 (GOGC=50), over four resumes. The earlier
+  counts went with that replaced pod.
+- The other restart counts (etcd, kube-apiserver, Cilium, cainjector, webhook: exit 255 Unknown at
+  2026-12-08 09:02 CET) are the minikube container restarting then, not suspend.
