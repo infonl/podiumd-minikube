@@ -11631,3 +11631,15 @@ estates set `chunk_idle_period: 30m`; `max_chunk_age` is Loki's 2h.
 - The Loki ring errors at 09:12 CET ("auto-forgetting instance from the ring", "at least 1 healthy
   replica required") came from the laptop resuming from suspend (last heartbeat 2026-12-13 13:03 UTC);
   told podiumd-tests not to allowlist them.
+
+## Memory budget: active page cache counts as reclaimable (2026-12-14)
+
+The user's call (option 1 of three). The budget and the per-container numbers already left out
+inactive page cache (docker stats, the kubelet's working set) and `slab_reclaimable`; they now also
+leave out `active_file`, which the kernel frees under memory pressure as well (slower). Shared memory
+is on the anon LRU, so Postgres' shared_buffers stay counted. Live, about 1.5 h after a full tier: node
+against the budget 17.1 -> 15.5 GiB, containers 15.7 -> 14.5 GiB; Alloy 230 -> 60 MiB (its tailed log
+files), office-converter 211 -> 96, Prometheus 160 -> 91, otel-collector 109 -> 35 MiB. The 17.5 GiB
+budget is unchanged. Rejected alternative: removing unused CRDs (44 with no objects, 3.1 MiB, about
+20-45 MiB of kube-apiserver heap that operators tolerate; ECK, Redis, Solr and NGF may refuse to start
+without theirs).

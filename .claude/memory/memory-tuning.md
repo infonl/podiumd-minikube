@@ -11,15 +11,15 @@ prevent regressions; each setting was found and measured separately.
 ## Guard
 
 `tests/test_memory.py` (part of the live suite): node within the budget
-(without its reclaimable kernel caches, `status.budgeted_mib`: dentries and
-inodes, freed under memory pressure, 1.2 GiB after a day of tiers), no
+(without its reclaimable caches, `status.RECLAIMABLE_FIELDS`: dentries and
+inodes, and active page cache, both freed under memory pressure; 2.5 GiB after
+a full tier, 1.5 of it page cache: Alloy's tailed log files, Loki's chunks), no
 container more than 20% + 64 MiB above `tests/memory-baseline.json` (each also
-without its own reclaimable kernel caches: Open Formulieren held 294 MiB). Refresh
-the baseline only after an intended change, on a settled cluster (it refuses
-while a container is younger than 5 minutes), and after podiumd-tests' full
-tier has run: the working set includes active page cache and warm worker
-memory, so a baseline taken after our suite alone is too low (Open Inwoner
-473 -> 758 MiB, Postgres 180 -> 337 MiB after a full tier, no leak):
+without its own reclaimable caches). Refresh the baseline only after an
+intended change, on a settled cluster (it refuses while a container is younger
+than 5 minutes), and at least an hour after podiumd-tests' full tier: warm
+worker memory counts, so a baseline taken after our suite alone is too low,
+and Loki holds a tier's chunks until its 2h `max_chunk_age` flush:
 `pytest tests/test_memory.py --update-memory-baseline`.
 
 ## Settings

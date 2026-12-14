@@ -8,6 +8,7 @@ import re
 import shutil
 import time
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC
 from datetime import datetime
@@ -65,7 +66,7 @@ PROFILE_PODS = {
 
 @dataclass(frozen=True)
 class Usage:
-    """A container's working set without its reclaimable kernel caches (MiB) and CPU (cores)."""
+    """A container's working set without its reclaimable caches (MiB) and CPU (cores)."""
 
     mib: int
     cpu: float
@@ -98,26 +99,37 @@ def node_usage() -> Usage:
     return Usage(mib=_mib(used.split(" / ")[0]), cpu=cores)
 
 
-def reclaimable_kernel_mib() -> int:
-    """MiB of the node's kernel caches the kernel frees under memory pressure (counted in node_usage)."""
+# memory.stat fields the kernel frees under memory pressure that docker stats and the working set still count:
+# dentries and inodes, and active page cache (log files Alloy tails, Loki's chunks). Shared memory is not
+# page cache here, so Postgres' shared_buffers stay counted.
+RECLAIMABLE_FIELDS = ("slab_reclaimable", "active_file")
+
+
+def reclaimable_mib() -> int:
+    """Return MiB of the node's reclaimable caches (counted in node_usage)."""
     stat = kube.node("cat /sys/fs/cgroup/memory.stat")
-    lines = [line for line in stat.splitlines() if line.startswith("slab_reclaimable ")]
-    found = lines[0].split()[1] if lines else "0"
-    return round(int(found) / MIB)
+    fields = dict(line.split() for line in stat.splitlines() if line.startswith(RECLAIMABLE_FIELDS))
+    return round(sum(int(fields.get(field, 0)) for field in RECLAIMABLE_FIELDS) / MIB)
 
 
-# A container's slab_reclaimable, as `grep -r` prints it from the kubepods cgroups.
-_CONTAINER_RECLAIMABLE = re.compile(r"cri-containerd-(\w+)\.scope/memory\.stat:slab_reclaimable (\d+)")
+# A container's reclaimable field, as `grep -r` prints it from the kubepods cgroups.
+_CONTAINER_RECLAIMABLE = re.compile(
+    rf"cri-containerd-(\w+)\.scope/memory\.stat:(?:{'|'.join(RECLAIMABLE_FIELDS)}) (\d+)"
+)
 
 
 def _reclaimable_bytes() -> dict[str, int]:
-    """Return each container's kernel caches freed under memory pressure (bytes), by container id."""
-    found = kube.node("grep -r --include=memory.stat '^slab_reclaimable ' /sys/fs/cgroup/kubepods.slice")
-    return {match[1]: int(match[2]) for match in _CONTAINER_RECLAIMABLE.finditer(found)}
+    """Return each container's reclaimable caches (bytes), by container id."""
+    pattern = "|".join(RECLAIMABLE_FIELDS)
+    found = kube.node(f"grep -rE --include=memory.stat '^({pattern}) ' /sys/fs/cgroup/kubepods.slice")
+    total: Counter[str] = Counter()
+    for match in _CONTAINER_RECLAIMABLE.finditer(found):
+        total[match[1]] += int(match[2])
+    return dict(total)
 
 
 def budgeted_mib(node: Usage, reclaimable: int) -> int:
-    """Return the node's memory the budget counts: without the kernel caches, as docker stats leaves out page cache."""
+    """Return the node's memory the budget counts: without its reclaimable caches."""
     return node.mib - reclaimable
 
 
@@ -248,14 +260,14 @@ def _node_lines(profiles: dict[str, bool], node: Usage, usage: dict[str, Usage])
     cores = "all host" if nano_cpus in {"", "0"} else f"{int(nano_cpus) / 1e9:g}"
     root = disk.docker_root()
     space = shutil.disk_usage(root)
-    reclaimable = reclaimable_kernel_mib()
+    reclaimable = reclaimable_mib()
     return [
         (
             f"Node        memory {_gib(node.mib)} / {_gib(cap) if cap else '?'} GiB cap, "
             f"budget {_gib(budget_mib(profiles))} GiB, containers {_gib(containers)} GiB"
         ),
         (
-            f"            of which {_gib(reclaimable)} GiB kernel caches, freed under memory pressure; "
+            f"            of which {_gib(reclaimable)} GiB caches, freed under memory pressure; "
             f"{_gib(budgeted_mib(node, reclaimable))} GiB against the budget"
         ),
         f"            CPU {node.cpu:.1f} / {cores} cores",

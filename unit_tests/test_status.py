@@ -114,7 +114,7 @@ def _crictl(fake_run: FakeRun, what: str, payload: dict[str, object]) -> None:
 
 
 def _reclaimable(fake_run: FakeRun, found: str = "") -> None:
-    command = "grep -r --include=memory.stat '^slab_reclaimable ' /sys/fs/cgroup/kubepods.slice"
+    command = "grep -rE --include=memory.stat '^(slab_reclaimable|active_file) ' /sys/fs/cgroup/kubepods.slice"
     fake_run.on("minikube", "ssh", "-p", "minikube", "--", command, stdout=found)
 
 
@@ -135,7 +135,7 @@ def test_container_usage_adds_replicas_and_samples_cpu(fake_run: FakeRun, monkey
         {"stats": [_stat("1", 100, 0), _stat("2", 50, 0), _stat("3", 10, None), _stat("gone", 99, 0)]},
     )
     scope = "/sys/fs/cgroup/kubepods.slice/kubepods-burstable.slice/pod.slice/cri-containerd-1.scope/memory.stat"
-    _reclaimable(fake_run, f"{scope}:slab_reclaimable {20 * status.MIB}\n")
+    _reclaimable(fake_run, f"{scope}:slab_reclaimable {12 * status.MIB}\n{scope}:active_file {8 * status.MIB}\n")
     slept: list[float] = []
 
     def sleep(seconds: float) -> None:
@@ -216,7 +216,7 @@ def cluster(fake_run: FakeRun, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
             (deployed, "lines"): lambda _items: ["Deployed    by deploy --full"],
         },
     )
-    stat = "anon 1\nslab_reclaimable 536870912\nslab 600000000\n"
+    stat = "anon 1\nactive_file 268435456\nslab_reclaimable 268435456\nslab 600000000\n"
     fake_run.on_each({
         ("kubectl", "get", "pods", "-A"): json.dumps({"items": [pod]}),
         ("kubectl", "get", "jobs", "-A"): json.dumps({"items": []}),
@@ -236,7 +236,7 @@ def test_report_shows_node_profiles_access_and_containers_against_the_baseline(c
     status.report(top=2)
     out = capsys.readouterr().out
     assert "Node        memory 4.0 / 16.0 GiB cap, budget 17.5 GiB, containers 0.3 GiB" in out
-    assert "of which 0.5 GiB kernel caches, freed under memory pressure; 3.5 GiB against the budget" in out
+    assert "of which 0.5 GiB caches, freed under memory pressure; 3.5 GiB against the budget" in out
     assert "CPU 1.5 / 6 cores" in out
     assert "Deployed    by deploy --full\nProfiles    kiss\n" in out
     assert "youngest container 60 min ago (settled)" in out
