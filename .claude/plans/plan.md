@@ -11609,3 +11609,25 @@ most 2 minutes. Agreed: the consumer cache is 300 s per APISIX worker (hardcoded
 storage is Postgres, so the data survives scale 0. Run 14:04-14:11 CET: both passed. partner-c was
 refused within the cache time; during the outage the inway admitted partner-a (default stale_ttl
 3600) and refused the others with 401/403, no 5xx. podiumd-openbao-0 came back unsealed by itself.
+
+## Loki after a full tier: no flush change (2026-12-14)
+
+The 2026-12-10 baseline had Loki at 617 MiB. Sampled each minute (cgroup, Go heap, in-memory chunks)
+and heap profiles (`/debug/pprof/heap`) over two of podiumd-tests' full tiers. The chart and both
+estates set `chunk_idle_period: 30m`; `max_chunk_age` is Loki's 2h.
+
+- Idle before (6 days up): container 402 MiB = anon 150 + file cache 234; heap 70 MiB, 67 chunks.
+- Tier 1 (09:27-10:02 CET, chart settings): container peak 696 MiB, anon 344, file cache up to 347;
+  heap 241 MiB while the chunk count stayed at 90-117. Profile at 10:37: 180 MB, of it 61 MB encoded
+  chunks (`Ingester.encodeChunk`), 41 MB pattern ingester. The 30m idle flush freed nothing; the heap
+  fell to 135 MiB at 11:07 and the encoded chunks to 5.6 MB at 12:15. Container about 445 MiB then.
+- Tier 2 (12:20-12:59 CET, monitoring-logging rev 5 with `max_chunk_age: 1h`, Loki restarted 12:19):
+  encoded chunks 61 MB at 13:30, 38 at 13:45, 18 at 14:00, 8 at 14:20; heap 104 MiB at 13:55. Freed
+  10-20 minutes earlier than tier 1, no lower peak, and the restart confounds the rest (file cache 87
+  instead of 196 MiB). Not worth deviating from both estates: reverted, rev 6 at 14:22 CET.
+- Conclusion: Loki's growth after a tier is temporary (encoded chunks until their max_age flush, file
+  cache). The 617 MiB was read too soon after a tier; refresh the memory baseline at least an hour
+  after a full tier. The pattern ingester (27-54 MB) stays, as in the chart and both estates.
+- The Loki ring errors at 09:12 CET ("auto-forgetting instance from the ring", "at least 1 healthy
+  replica required") came from the laptop resuming from suspend (last heartbeat 2026-12-13 13:03 UTC);
+  told podiumd-tests not to allowlist them.
