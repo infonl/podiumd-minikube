@@ -14,10 +14,12 @@ from podiumd_minikube.paths import PROFILE
 MIB = 1024**2
 # Share of the memory Docker sees (the host, or Docker Desktop's VM).
 HOST_FRACTION = 0.5
-# .claude/memory/laptop-resources.md: the default profile within 9 GiB, --full within 17.5 GiB.
-# tests/test_memory.py holds usage to them; a --full node needs at least the --full budget.
+# .claude/memory/laptop-resources.md: the default profile within 9 GiB, --full within 16 GiB,
+# both without reclaimable caches; tests/test_memory.py holds usage to them.
 DEFAULT_BUDGET_MB = 9 * 1024
-FULL_BUDGET_MB = 17 * 1024 + 512
+FULL_BUDGET_MB = 16 * 1024
+# A --full node's cap: the budget plus its caches (1.5-2.5 GiB); a 16 GiB cap thrashed until etcd restarted.
+FULL_NODE_MB = 17 * 1024 + 512
 # The host kernel's transparent huge pages ("always") keep heap memory the Go runtime
 # has released charged until memory runs short: containers, control plane, node services.
 GO_NO_HUGE_PAGES = {"GODEBUG": "disablethp=1"}
@@ -56,11 +58,11 @@ def check(*, full: bool) -> None:
     one may have been sized on purpose.
     """
     cap = node_mb()
-    if not full or not cap or cap >= FULL_BUDGET_MB:
+    if not full or not cap or cap >= FULL_NODE_MB:
         return
-    raise_to = -(-max(wanted(), FULL_BUDGET_MB) // 1024)
+    raise_to = -(-max(wanted(), FULL_NODE_MB) // 1024)
     print(
-        f"WARNING: minikube profile {PROFILE!r} has {cap // 1024} GiB, below the ~{FULL_BUDGET_MB / 1024:g} GiB "
+        f"WARNING: minikube profile {PROFILE!r} has {cap // 1024} GiB, below the ~{FULL_NODE_MB / 1024:g} GiB "
         f"a deploy --full needs. Raise it live: docker update --memory={raise_to}g --memory-swap=-1 {PROFILE} "
         "(lost on `minikube delete`).",
         file=sys.stderr,

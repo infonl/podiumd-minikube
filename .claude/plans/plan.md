@@ -11643,3 +11643,6 @@ files), office-converter 211 -> 96, Prometheus 160 -> 91, otel-collector 109 -> 
 budget is unchanged. Rejected alternative: removing unused CRDs (44 with no objects, 3.1 MiB, about
 20-45 MiB of kube-apiserver heap that operators tolerate; ECK, Redis, Solr and NGF may refuse to start
 without theirs).
+- Budget lowered 17.5 -> 16 GiB (the user, same day), so the test stays about as strict as before the
+  change. The minimum `--full` node cap stays 17.5 GiB (`memory.FULL_NODE_MB`, split from the budget):
+  the node still holds its 1.5-2.5 GiB of caches, and a 16 GiB cap thrashed before.
