@@ -11661,3 +11661,21 @@ without theirs).
   counts went with that replaced pod.
 - The other restart counts (etcd, kube-apiserver, Cilium, cainjector, webhook: exit 255 Unknown at
   2026-12-08 09:02 CET) are the minikube container restarting then, not suspend.
+
+## Prototype: security header defaults at the edge, by hand (podiumd-tests, 2026-12-14)
+
+podiumd-tests' request (its `docs/handoff/podiumd-minikube.md`, 556d4cb): a pentest of an estate found `/media/` files
+without CSP, X-Frame-Options, Referrer-Policy and Permissions-Policy. helm-charts #618's ResponseHeaderModifier can
+only overwrite, which would replace the apps' own policies. Applied by hand at 17:23 CET, not in `gateway.py`:
+SnippetsFilter `ingress-basic/security-header-defaults` (maps on `$upstream_http_*` in http, `add_header ... always`
+and `proxy_hide_header X-XSS-Protection` in each location), as an ExtensionRef on every HTTPRoute except
+hr-office-addin (its task pane must stay frameable).
+- Review: the first design added X-Frame-Options SAMEORIGIN to Keycloak's `login-status-iframe.html` and
+  `3p-cookies/step1.html`, which keycloak-js frames from other origins (they send a CSP without frame-ancestors and no
+  X-Frame-Options). Final rule: frame default only when the app sent neither X-Frame-Options nor any CSP.
+- nginx accepts it; the maps are included once; each location keeps its HSTS/nosniff add_header beside the snippet
+  (nginx inherits add_header only into a level that defines none).
+- podiumd-tests: test_security_headers 15 -> 60 xpassed, 50 -> 5 xfailed (left: PABC's page CSP, the add-in route);
+  login/SSO/Open Inwoner policy tests 54 passed.
+- Stays on minikube until the user decides on `gateway.py` and the estates. A deploy re-applies the routes and drops
+  the ExtensionRefs; the SnippetsFilter stays. Open Zaak sends Referrer-Policy twice from its own nginx (not the edge).
