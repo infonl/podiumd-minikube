@@ -11700,3 +11700,8 @@ hr-office-addin (its task pane must stay frameable).
   `FRAMED_SERVICES`, the Office add-in), so a deploy keeps it, until the podiumd chart renders it. A deviation from
   ExternalsPodiumD and podiumd-infra until then. `edge_access.snippets` and `extension(name)` are now shared by the
   allowlist and the defaults. The filter does not need the geoip2 data plane, unlike the allowlist.
+- 2026-12-15: aligned with helm-charts #831 (open), which does not render it from the chart: its
+  `migrate-gateway-security-headers.py` writes the same SnippetsFilter into each environment's `ssl-gateway.yml`.
+  So minikube keeps its own copy for good, as the estates will. Map variables renamed `$ptest_*` -> `$podiumd_*` and
+  the Office add-in matched by the Service name prefix `zgw-office-addin` (`OFFICE_ADDIN_PREFIX`), both as #831.
+  Applied on minikube: filter Accepted, the edge's nginx.conf uses `$podiumd_frame_options`, headers unchanged.

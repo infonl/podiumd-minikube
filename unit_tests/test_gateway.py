@@ -64,10 +64,10 @@ def test_routes_add_the_security_header_defaults_except_to_the_office_addin():
 def test_security_header_defaults_add_a_header_only_where_the_app_sent_none():
     snippets = {s["context"]: s["value"] for s in gateway.security_headers_manifest()["spec"]["snippets"]}
     assert (
-        'map "$upstream_http_x_frame_options|$upstream_http_content_security_policy" $ptest_frame_options'
+        'map "$upstream_http_x_frame_options|$upstream_http_content_security_policy" $podiumd_frame_options'
         in snippets["http"]
     )
-    assert "add_header X-Frame-Options $ptest_frame_options always;" in snippets["http.server.location"]
+    assert "add_header X-Frame-Options $podiumd_frame_options always;" in snippets["http.server.location"]
     assert "proxy_hide_header X-XSS-Protection;" in snippets["http.server.location"]
 
 

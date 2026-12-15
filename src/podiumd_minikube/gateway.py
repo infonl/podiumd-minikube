@@ -238,39 +238,38 @@ def route_manifests(docs: list[Doc], *, guarded: bool = False) -> list[Doc]:
 # ExternalsPodiumD's routes set these on every response, replacing an app's own.
 RESPONSE_HEADERS = {"Strict-Transport-Security": "max-age=31536000", "X-Content-Type-Options": "nosniff"}
 
-# The integration team's security header defaults (podiumd-tests handoff to helm-charts, 2026-12-15), here until the
-# podiumd chart renders them: a header is added only where the app sent none, unlike RESPONSE_HEADERS.
+# The environments' security header defaults (helm-charts #831, migrate-gateway-security-headers.py), which they
+# write into their own gateway file: a header is added only where the app sent none, unlike RESPONSE_HEADERS.
 SECURITY_HEADERS = "security-header-defaults"
-_SECURITY_HEADER_MAPS = r"""# A default only where the app sent none ("" = the upstream header is absent).
-map $upstream_http_referrer_policy $ptest_referrer_policy {
+# nginx adds no header whose value is empty, so each map yields "" where the app sent its own.
+_SECURITY_HEADER_MAPS = r"""map $upstream_http_referrer_policy $podiumd_referrer_policy {
   "" "strict-origin-when-cross-origin";
   default "";
 }
-map $upstream_http_permissions_policy $ptest_permissions_policy {
+map $upstream_http_permissions_policy $podiumd_permissions_policy {
   "" "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()";
   default "";
 }
-# Frame protection only when the app sent neither X-Frame-Options nor any CSP: an app with its own CSP
-# decided about framing (Keycloak frames its login-status and 3p-cookies pages cross-origin on purpose).
-map "$upstream_http_x_frame_options|$upstream_http_content_security_policy" $ptest_frame_options {
+# An app with its own CSP decided about framing (Keycloak frames its own pages cross-origin).
+map "$upstream_http_x_frame_options|$upstream_http_content_security_policy" $podiumd_frame_options {
   "|" "SAMEORIGIN";
   default "";
 }
-# A CSP for files only (not HTML pages, whose policy is the app's): no script, no framing.
-map "$upstream_http_content_security_policy|$upstream_http_content_type" $ptest_file_csp {
+# Files only: an HTML page's policy is the app's.
+map "$upstream_http_content_security_policy|$upstream_http_content_type" $podiumd_file_csp {
   "~^\|text/html" "";
   "~^\|" "default-src 'none'; frame-ancestors 'none'";
   default "";
 }
 """
-_SECURITY_HEADER_LOCATION = """add_header Referrer-Policy $ptest_referrer_policy always;
-add_header Permissions-Policy $ptest_permissions_policy always;
-add_header X-Frame-Options $ptest_frame_options always;
-add_header Content-Security-Policy $ptest_file_csp always;
+_SECURITY_HEADER_LOCATION = """add_header Referrer-Policy $podiumd_referrer_policy always;
+add_header Permissions-Policy $podiumd_permissions_policy always;
+add_header X-Frame-Options $podiumd_frame_options always;
+add_header Content-Security-Policy $podiumd_file_csp always;
 proxy_hide_header X-XSS-Protection;
 """
-# Office on the web frames the add-in's task pane until it sends frame-ancestors (zgw-office-addin-7).
-FRAMED_SERVICES = ("zgw-office-addin-frontend",)
+# Office on the web frames the add-in's task pane.
+OFFICE_ADDIN_PREFIX = "zgw-office-addin"
 
 
 def security_headers_manifest() -> Doc:
@@ -314,7 +313,7 @@ def _service_and_route(  # guarded is the allowlist's part of the route
             {"name": name, "value": value} for name, value in RESPONSE_HEADERS.items()
         ]}},
     ]  # fmt: skip
-    if backend["name"] not in FRAMED_SERVICES:
+    if not str(backend["name"]).startswith(OFFICE_ADDIN_PREFIX):
         filters.append(edge_access.extension(SECURITY_HEADERS))
     guard = edge_access.guard(str(backend["name"]), host) if guarded else ""
 
