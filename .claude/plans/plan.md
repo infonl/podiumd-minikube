@@ -11667,6 +11667,16 @@ without theirs).
   Certificate apply then failed ("x509: certificate has expired"), so `deploy` stopped in gateway.apply.
   `kubectl rollout restart deploy/cert-manager-webhook` issued a new leaf (valid until 2026-12-22). Not fixed yet:
   it recurs about a week after a webhook start on a laptop that suspends.
+- Fix (the user chose it over a longer leaf, which only postpones, and a check in `deploy`, which misses the time
+  between deploys): CronJob `ingress-basic/cert-manager-webhook-restart` (`pki.webhook_restart_manifests`, applied
+  with the issuer by provision-cluster) runs `kubectl rollout restart deployment/cert-manager-webhook` Monday and
+  Thursday 08:00, so the leaf is never older than 4 days. A run missed during a suspend runs at the resume. With 1
+  replica the rollout surges (25% rounds to maxSurge 1, maxUnavailable 0): no gap; a server dry-run of a
+  Certificate right after it passed. A Role limits it to get/patch on that one Deployment. Image
+  registry.k8s.io/kubectl (kubectl only), 32Mi/64Mi, a few seconds twice a week. Checked: no other component is
+  exposed this way: every stored certificate is valid for months or years and renewed by wall-clock checks, the
+  webhook's 7-day leaf is the only in-memory certificate, and in a week of suspends nothing else failed or restarted
+  except the cert-manager controller (by design).
 
 ## Prototype: security header defaults at the edge, by hand (podiumd-tests, 2026-12-14)
 

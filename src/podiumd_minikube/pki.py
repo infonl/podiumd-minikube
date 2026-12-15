@@ -139,7 +139,7 @@ def install_cert_manager() -> None:
 
 
 def issuer_manifests() -> str:
-    """Return the CA Secret (from .pki/) and the ClusterIssuer that signs with it."""
+    """Return the CA Secret (from .pki/), the ClusterIssuer that signs with it and the webhook restart."""
     secret = {
         "apiVersion": "v1",
         "kind": "Secret",
@@ -156,11 +156,71 @@ def issuer_manifests() -> str:
         "metadata": {"name": ISSUER},
         "spec": {"ca": {"secretName": ISSUER}},
     }
-    return serialize_yaml_all([secret, issuer])
+    return serialize_yaml_all([secret, issuer, *webhook_restart_manifests()])
+
+
+# The webhook renews its 7-day serving certificate on a timer that a suspended laptop holds back, so after a week
+# of suspends the certificate expires (seen 2026-12-15). A restart issues a fresh one; with one replica the
+# rolling update starts the new pod before it stops the old (maxSurge 1, maxUnavailable 0), so no gap. Twice a
+# week leaves at least 3 days; a run missed during a suspend runs at the resume.
+WEBHOOK_RESTART = "cert-manager-webhook-restart"
+WEBHOOK_RESTART_SCHEDULE = "0 8 * * 1,4"
+KUBECTL_IMAGE = "registry.k8s.io/kubectl:v1.37.0"
+
+
+def webhook_restart_manifests() -> list[Doc]:
+    """Return the CronJob that restarts cert-manager's webhook, with its ServiceAccount and RBAC."""
+    metadata = {"name": WEBHOOK_RESTART, "namespace": CERT_MANAGER_NAMESPACE}
+    deployment = "cert-manager-webhook"
+    container = {
+        "name": "restart",
+        "image": KUBECTL_IMAGE,
+        "args": ["rollout", "restart", f"deployment/{deployment}", "-n", CERT_MANAGER_NAMESPACE],
+        "resources": {"requests": {"cpu": "10m", "memory": "32Mi"}, "limits": {"memory": "64Mi"}},
+        "securityContext": {"runAsNonRoot": True, "runAsUser": 65532, "allowPrivilegeEscalation": False},
+    }
+    pod = {"serviceAccountName": WEBHOOK_RESTART, "restartPolicy": "OnFailure", "containers": [container]}
+    job = {"backoffLimit": 3, "ttlSecondsAfterFinished": 86400, "template": {"spec": pod}}
+    rbac = "rbac.authorization.k8s.io/v1"
+    return [
+        {"apiVersion": "v1", "kind": "ServiceAccount", "metadata": metadata},
+        {
+            "apiVersion": rbac,
+            "kind": "Role",
+            "metadata": metadata,
+            "rules": [
+                {
+                    "apiGroups": ["apps"],
+                    "resources": ["deployments"],
+                    "resourceNames": [deployment],
+                    "verbs": ["get", "patch"],
+                },
+            ],
+        },
+        {
+            "apiVersion": rbac,
+            "kind": "RoleBinding",
+            "metadata": metadata,
+            "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": WEBHOOK_RESTART},
+            "subjects": [{"kind": "ServiceAccount", "name": WEBHOOK_RESTART, "namespace": CERT_MANAGER_NAMESPACE}],
+        },
+        {
+            "apiVersion": "batch/v1",
+            "kind": "CronJob",
+            "metadata": metadata,
+            "spec": {
+                "schedule": WEBHOOK_RESTART_SCHEDULE,
+                "concurrencyPolicy": "Forbid",
+                "successfulJobsHistoryLimit": 1,
+                "failedJobsHistoryLimit": 1,
+                "jobTemplate": {"spec": job},
+            },
+        },
+    ]
 
 
 def install_issuer() -> None:
-    """Apply the CA Secret and ClusterIssuer; idempotent.
+    """Apply issuer_manifests; idempotent.
 
     Retried: after cert-manager's pods are replaced, its webhook has no CA until
     the new cainjector takes over the old leader lease (75 s after a move).

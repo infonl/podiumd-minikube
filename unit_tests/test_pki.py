@@ -38,7 +38,7 @@ def test_issuer_manifests_carry_the_ca(pki_dir: Path):
     pki_dir.mkdir()
     (pki_dir / "ca.crt").write_text("CERT", encoding="utf-8")
     (pki_dir / "ca.key").write_text("KEY", encoding="utf-8")
-    secret, issuer = yaml.safe_load_all(pki.issuer_manifests())
+    secret, issuer, *_restart = yaml.safe_load_all(pki.issuer_manifests())
     assert secret["stringData"] == {"tls.crt": "CERT", "tls.key": "KEY"}
     assert issuer["spec"]["ca"]["secretName"] == secret["metadata"]["name"] == pki.ISSUER
 
@@ -124,3 +124,13 @@ def test_apply_trust_applies_the_ca_bundle_and_truststore(pki_dir: Path, openssl
     assert configmap["data"]["ca.crt"] == "CERT"
     assert configmap["data"]["ca-bundle.pem"] == f"{Path(certifi.where()).read_text(encoding='utf-8')}CERT"
     assert base64.b64decode(configmap["binaryData"]["truststore.p12"]) == b"-out"
+
+
+def test_webhook_restart_may_only_restart_the_webhook():
+    kinds = {doc["kind"]: doc for doc in pki.webhook_restart_manifests()}
+    assert kinds["Role"]["rules"] == [
+        {"apiGroups": ["apps"], "resources": ["deployments"], "resourceNames": ["cert-manager-webhook"],
+         "verbs": ["get", "patch"]},
+    ]  # fmt: skip
+    container = kinds["CronJob"]["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    assert container["args"][:3] == ["rollout", "restart", "deployment/cert-manager-webhook"]
