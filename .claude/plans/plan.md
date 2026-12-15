@@ -11679,3 +11679,8 @@ hr-office-addin (its task pane must stay frameable).
   login/SSO/Open Inwoner policy tests 54 passed.
 - Stays on minikube until the user decides on `gateway.py` and the estates. A deploy re-applies the routes and drops
   the ExtensionRefs; the SnippetsFilter stays. Open Zaak sends Referrer-Policy twice from its own nginx (not the edge).
+- 2026-12-15: the integration team keeps it (podiumd-tests handoff 1809931c; helm-charts is asked to ship it with
+  the chart). Moved into `gateway.py` (`security_headers_manifest`, ExtensionRef on every route except
+  `FRAMED_SERVICES`, the Office add-in), so a deploy keeps it, until the podiumd chart renders it. A deviation from
+  ExternalsPodiumD and podiumd-infra until then. `edge_access.snippets` and `extension(name)` are now shared by the
+  allowlist and the defaults. The filter does not need the geoip2 data plane, unlike the allowlist.

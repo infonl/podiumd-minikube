@@ -98,6 +98,12 @@ def _allowlist_lines() -> str:
     return "\n".join([*lines, "deny all;", ""])
 
 
+def snippets(kind: str, name: str, spec: Doc, labels: dict[str, str]) -> Doc:
+    """Return an NGF SnippetsPolicy or SnippetsFilter in the edge's namespace."""
+    metadata = {"name": name, "namespace": EDGE_NAMESPACE, "labels": labels}
+    return {"apiVersion": "gateway.nginx.org/v1alpha1", "kind": kind, "metadata": metadata, "spec": spec}
+
+
 def manifests(target: Doc, labels: dict[str, str]) -> list[Doc]:
     """Return the geoblock (on target, a Gateway reference) and the admin allowlist.
 
@@ -105,18 +111,14 @@ def manifests(target: Doc, labels: dict[str, str]) -> list[Doc]:
     MODULE_LOADER: NGF's init container drops the SnippetsPolicy includes on a container restart in place.
     """
 
-    def snippets(kind: str, name: str, spec: Doc) -> Doc:
-        metadata = {"name": name, "namespace": EDGE_NAMESPACE, "labels": labels}
-        return {"apiVersion": "gateway.nginx.org/v1alpha1", "kind": kind, "metadata": metadata, "spec": spec}
-
     geoblock = [
         {"context": "http", "value": _geoblock()},
         {"context": "http.server", "value": "if ($ngf_geoblock_block) {\n    return 403;\n}\n"},
     ]
     allowlist = [{"context": "http.server.location", "value": _allowlist_lines()}]
     return [
-        snippets("SnippetsPolicy", "ngf-geoblock-eer", {"targetRefs": [target], "snippets": geoblock}),
-        snippets("SnippetsFilter", ALLOWLIST, {"snippets": allowlist}),
+        snippets("SnippetsPolicy", "ngf-geoblock-eer", {"targetRefs": [target], "snippets": geoblock}, labels),
+        snippets("SnippetsFilter", ALLOWLIST, {"snippets": allowlist}, labels),
     ]
 
 
@@ -129,11 +131,11 @@ def guard(service: str, host: str) -> str:
     return "admin" if service in ADMIN_PATH_SERVICES else ""
 
 
-def extension() -> Doc:
-    """Return the route filter that applies the allowlist."""
+def extension(name: str = ALLOWLIST) -> Doc:
+    """Return the route filter that applies SnippetsFilter name (default: the allowlist)."""
     return {
         "type": "ExtensionRef",
-        "extensionRef": {"group": "gateway.nginx.org", "kind": "SnippetsFilter", "name": ALLOWLIST},
+        "extensionRef": {"group": "gateway.nginx.org", "kind": "SnippetsFilter", "name": name},
     }
 
 

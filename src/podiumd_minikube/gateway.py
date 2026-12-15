@@ -238,6 +238,49 @@ def route_manifests(docs: list[Doc], *, guarded: bool = False) -> list[Doc]:
 # ExternalsPodiumD's routes set these on every response, replacing an app's own.
 RESPONSE_HEADERS = {"Strict-Transport-Security": "max-age=31536000", "X-Content-Type-Options": "nosniff"}
 
+# The integration team's security header defaults (podiumd-tests handoff to helm-charts, 2026-12-15), here until the
+# podiumd chart renders them: a header is added only where the app sent none, unlike RESPONSE_HEADERS.
+SECURITY_HEADERS = "security-header-defaults"
+_SECURITY_HEADER_MAPS = r"""# A default only where the app sent none ("" = the upstream header is absent).
+map $upstream_http_referrer_policy $ptest_referrer_policy {
+  "" "strict-origin-when-cross-origin";
+  default "";
+}
+map $upstream_http_permissions_policy $ptest_permissions_policy {
+  "" "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()";
+  default "";
+}
+# Frame protection only when the app sent neither X-Frame-Options nor any CSP: an app with its own CSP
+# decided about framing (Keycloak frames its login-status and 3p-cookies pages cross-origin on purpose).
+map "$upstream_http_x_frame_options|$upstream_http_content_security_policy" $ptest_frame_options {
+  "|" "SAMEORIGIN";
+  default "";
+}
+# A CSP for files only (not HTML pages, whose policy is the app's): no script, no framing.
+map "$upstream_http_content_security_policy|$upstream_http_content_type" $ptest_file_csp {
+  "~^\|text/html" "";
+  "~^\|" "default-src 'none'; frame-ancestors 'none'";
+  default "";
+}
+"""
+_SECURITY_HEADER_LOCATION = """add_header Referrer-Policy $ptest_referrer_policy always;
+add_header Permissions-Policy $ptest_permissions_policy always;
+add_header X-Frame-Options $ptest_frame_options always;
+add_header Content-Security-Policy $ptest_file_csp always;
+proxy_hide_header X-XSS-Protection;
+"""
+# Office on the web frames the add-in's task pane until it sends frame-ancestors (zgw-office-addin-7).
+FRAMED_SERVICES = ("zgw-office-addin-frontend",)
+
+
+def security_headers_manifest() -> Doc:
+    """Return the SnippetsFilter with the security header defaults."""
+    snippets = [
+        {"context": "http", "value": _SECURITY_HEADER_MAPS},
+        {"context": "http.server.location", "value": _SECURITY_HEADER_LOCATION},
+    ]
+    return edge_access.snippets("SnippetsFilter", SECURITY_HEADERS, {"snippets": snippets}, LABELS)
+
 
 def _service_and_route(  # guarded is the allowlist's part of the route
     docs: list[Doc], rule: Doc, forwarded: str, namespace: str, *, guarded: bool
@@ -271,6 +314,8 @@ def _service_and_route(  # guarded is the allowlist's part of the route
             {"name": name, "value": value} for name, value in RESPONSE_HEADERS.items()
         ]}},
     ]  # fmt: skip
+    if backend["name"] not in FRAMED_SERVICES:
+        filters.append(edge_access.extension(SECURITY_HEADERS))
     guard = edge_access.guard(str(backend["name"]), host) if guarded else ""
 
     def rule_for(prefix: str, *, allowlist: bool) -> Doc:
@@ -352,6 +397,7 @@ def apply(docs: list[Doc], hosts: list[str]) -> None:
         gateway_manifest(),
         proxy_settings_manifest(),
         client_settings_manifest(),
+        security_headers_manifest(),
         *(edge_access.manifests(GATEWAY_REF, LABELS) if guarded else []),
         *route_manifests(docs, guarded=guarded),
     ]

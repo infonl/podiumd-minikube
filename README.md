@@ -41,8 +41,8 @@ so the tunnel needs no password.
   omc, referentielijsten, openbeheer, openvtb, zaakbrug, zgw-office-addin,
   frankgateway, clamav, metrics.
 - **Edge:** a WAF in front of NGINX Gateway Fabric with ExternalsPodiumD's
-  routes, geoblock and admin allowlist (RFC 1918 always allowed), on
-  `10.96.0.200`.
+  routes, geoblock and admin allowlist (RFC 1918 always allowed), plus
+  security header defaults where an app sends none, on `10.96.0.200`.
 
 Every deviation from the estates is explained in `values.yaml` or the code,
 and in [`.claude/plans/plan.md`](.claude/plans/plan.md).

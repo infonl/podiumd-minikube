@@ -50,12 +50,33 @@ def test_routes_follow_externalspodiumd_and_resolve_named_ports():
     ]
 
 
+def test_routes_add_the_security_header_defaults_except_to_the_office_addin():
+    docs = [
+        _ingress("zac.local", "zac", {"number": 8080}),
+        _ingress("office-addin.local", "zgw-office-addin-frontend", {"number": 80}),
+    ]
+    routes = {o["metadata"]["name"]: o for o in gateway.route_manifests(docs) if o["kind"] == "HTTPRoute"}
+    defaults = edge_access.extension(gateway.SECURITY_HEADERS)
+    assert routes["hr-zac"]["spec"]["rules"][0]["filters"][-1] == defaults
+    assert defaults not in routes["hr-office-addin"]["spec"]["rules"][0]["filters"]
+
+
+def test_security_header_defaults_add_a_header_only_where_the_app_sent_none():
+    snippets = {s["context"]: s["value"] for s in gateway.security_headers_manifest()["spec"]["snippets"]}
+    assert (
+        'map "$upstream_http_x_frame_options|$upstream_http_content_security_policy" $ptest_frame_options'
+        in snippets["http"]
+    )
+    assert "add_header X-Frame-Options $ptest_frame_options always;" in snippets["http.server.location"]
+    assert "proxy_hide_header X-XSS-Protection;" in snippets["http.server.location"]
+
+
 def test_forwarded_host_annotation_replaces_the_host_sent_upstream():
     annotations = {gateway.FORWARDED_HOST_ANNOTATION: "keycloak-admin.local"}
     docs = [_ingress("keycloak.local", "keycloak", {"number": 8080}, annotations)]
     route = next(o for o in gateway.route_manifests(docs) if o["kind"] == "HTTPRoute")
     assert route["spec"]["hostnames"] == ["keycloak.local"]
-    rewrite, headers, _ = route["spec"]["rules"][0]["filters"]
+    rewrite, headers, _, _ = route["spec"]["rules"][0]["filters"]
     assert rewrite["urlRewrite"]["hostname"] == "keycloak-admin.local"
     assert {"name": "X-Forwarded-Host", "value": "keycloak-admin.local"} in headers["requestHeaderModifier"]["set"]
 
@@ -124,7 +145,7 @@ def test_apply_applies_the_edge_and_deletes_routes_no_longer_rendered(
         )
     )
     assert [doc["kind"] for doc in applied] == [
-        "Certificate", "Gateway", "ProxySettingsPolicy", "ClientSettingsPolicy", "Service", "HTTPRoute",
+        "Certificate", "Gateway", "ProxySettingsPolicy", "ClientSettingsPolicy", "SnippetsFilter", "Service", "HTTPRoute",
     ]  # fmt: skip
     assert applied[0]["spec"]["dnsNames"] == ["zac.local"]
     assert edge.ran("kubectl", "delete") == [["kubectl", "delete", "httproute", "hr-old", "-n", EDGE_NAMESPACE]]
