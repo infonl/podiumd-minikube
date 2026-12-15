@@ -268,17 +268,44 @@ add_header X-Frame-Options $podiumd_frame_options always;
 add_header Content-Security-Policy $podiumd_file_csp always;
 proxy_hide_header X-XSS-Protection;
 """
-# Office on the web frames the add-in's task pane.
+# The Office add-in's own filter (helm-charts #834): Office on the web frames its task pane, so framing is allowed
+# only by the Office on the web hosts. Own variable names: map variables are global to nginx, and a name defined
+# twice fails its config.
+OFFICE_ADDIN_HEADERS = "security-header-office-addin"
 OFFICE_ADDIN_PREFIX = "zgw-office-addin"
+_OFFICE_ADDIN_MAPS = """map $upstream_http_content_security_policy $podiumd_addin_csp {
+  "" "frame-ancestors 'self' https://*.officeapps.live.com https://*.office.com https://*.office365.com https://*.cloud.microsoft https://*.sharepoint.com";
+  default "";
+}
+map $upstream_http_referrer_policy $podiumd_addin_referrer_policy {
+  "" "strict-origin-when-cross-origin";
+  default "";
+}
+map $upstream_http_permissions_policy $podiumd_addin_permissions_policy {
+  "" "camera=(), microphone=(), geolocation=()";
+  default "";
+}
+"""
+_OFFICE_ADDIN_LOCATION = """add_header Content-Security-Policy $podiumd_addin_csp always;
+add_header Referrer-Policy $podiumd_addin_referrer_policy always;
+add_header Permissions-Policy $podiumd_addin_permissions_policy always;
+proxy_hide_header X-Frame-Options;
+"""
+_HEADER_SNIPPETS = {
+    SECURITY_HEADERS: (_SECURITY_HEADER_MAPS, _SECURITY_HEADER_LOCATION),
+    OFFICE_ADDIN_HEADERS: (_OFFICE_ADDIN_MAPS, _OFFICE_ADDIN_LOCATION),
+}
 
 
-def security_headers_manifest() -> Doc:
-    """Return the SnippetsFilter with the security header defaults."""
-    snippets = [
-        {"context": "http", "value": _SECURITY_HEADER_MAPS},
-        {"context": "http.server.location", "value": _SECURITY_HEADER_LOCATION},
-    ]
-    return edge_access.snippets("SnippetsFilter", SECURITY_HEADERS, {"snippets": snippets}, LABELS)
+def security_headers_manifests() -> list[Doc]:
+    """Return the SnippetsFilters with the security headers: the defaults and the Office add-in's."""
+    return [
+        edge_access.snippets("SnippetsFilter", name, {"snippets": [
+            {"context": "http", "value": maps},
+            {"context": "http.server.location", "value": location},
+        ]}, LABELS)
+        for name, (maps, location) in _HEADER_SNIPPETS.items()
+    ]  # fmt: skip
 
 
 def _service_and_route(  # guarded is the allowlist's part of the route
@@ -313,8 +340,8 @@ def _service_and_route(  # guarded is the allowlist's part of the route
             {"name": name, "value": value} for name, value in RESPONSE_HEADERS.items()
         ]}},
     ]  # fmt: skip
-    if not str(backend["name"]).startswith(OFFICE_ADDIN_PREFIX):
-        filters.append(edge_access.extension(SECURITY_HEADERS))
+    addin = str(backend["name"]).startswith(OFFICE_ADDIN_PREFIX)
+    filters.append(edge_access.extension(OFFICE_ADDIN_HEADERS if addin else SECURITY_HEADERS))
     guard = edge_access.guard(str(backend["name"]), host) if guarded else ""
 
     def rule_for(prefix: str, *, allowlist: bool) -> Doc:
@@ -396,7 +423,7 @@ def apply(docs: list[Doc], hosts: list[str]) -> None:
         gateway_manifest(),
         proxy_settings_manifest(),
         client_settings_manifest(),
-        security_headers_manifest(),
+        *security_headers_manifests(),
         *(edge_access.manifests(GATEWAY_REF, LABELS) if guarded else []),
         *route_manifests(docs, guarded=guarded),
     ]

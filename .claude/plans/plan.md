@@ -11705,3 +11705,8 @@ hr-office-addin (its task pane must stay frameable).
   So minikube keeps its own copy for good, as the estates will. Map variables renamed `$ptest_*` -> `$podiumd_*` and
   the Office add-in matched by the Service name prefix `zgw-office-addin` (`OFFICE_ADDIN_PREFIX`), both as #831.
   Applied on minikube: filter Accepted, the edge's nginx.conf uses `$podiumd_frame_options`, headers unchanged.
+- 2026-12-15: the Office add-in's route refers to its own SnippetsFilter `security-header-office-addin`, as helm-charts
+  #834 (draft, stacked on #831; zgw-office-addin-7): `Content-Security-Policy` with `frame-ancestors` 'self' and the
+  Office on the web hosts, `Referrer-Policy` and a short `Permissions-Policy`, each only where the app sent none, and
+  the app's `X-Frame-Options` hidden. Own `$podiumd_addin_*` variables: nginx map variables are global, a second
+  definition fails the config. `security_headers_manifests` returns both filters from one table.
