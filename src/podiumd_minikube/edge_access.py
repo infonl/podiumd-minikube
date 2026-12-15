@@ -34,10 +34,14 @@ ADMIN_SOURCES: dict[str, list[str]] = {
 }
 # Kees: nothing from the laptop is blocked; where podiumd-infra adds infra.yaml access.adminAllow.
 RFC1918 = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
-# The backends whose /admin the allowlist guards, and those it guards whole; an "-admin" host of keycloak-service too.
-ADMIN_PATH_SERVICES = frozenset(
-    ("openzaak-nginx", "omc", "openarchiefbeheer-nginx", "openbeheer-nginx", "keycloak-service")
-)
+# The backends whose /admin the allowlist guards: podiumd-infra's (omc, keycloak-service) and every Django app's
+# (helm-charts #836, migrate-gateway-admin-allowlist.py DJANGO_SERVICES). WHOLE_SERVICES: guarded whole, as an
+# "-admin" host of keycloak-service.
+ADMIN_PATH_SERVICES = frozenset((
+    "omc", "keycloak-service", "objecten-nginx", "objecttypen-nginx", "openarchiefbeheer-nginx", "openbeheer-nginx",
+    "openformulieren-nginx", "openinwoner-nginx", "openklant-nginx", "opennotificaties-nginx", "openvtb",
+    "openzaak-nginx", "referentielijsten-nginx",
+))  # fmt: skip
 WHOLE_SERVICES = frozenset(("monitoring-logging-grafana",))
 EER = (
     "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR",

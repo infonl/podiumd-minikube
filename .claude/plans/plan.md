@@ -11710,3 +11710,8 @@ hr-office-addin (its task pane must stay frameable).
   Office on the web hosts, `Referrer-Policy` and a short `Permissions-Policy`, each only where the app sent none, and
   the app's `X-Frame-Options` hidden. Own `$podiumd_addin_*` variables: nginx map variables are global, a second
   definition fails the config. `security_headers_manifests` returns both filters from one table.
+- 2026-12-15: every Django app's `/admin` behind the admin allowlist, as helm-charts #836 (podiumd-chart-60,
+  `migrate-gateway-admin-allowlist.py` DJANGO_SERVICES): objecten, objecttypen, openformulieren, openinwoner,
+  openklant, opennotificaties, openvtb and referentielijsten added to `edge_access.ADMIN_PATH_SERVICES` (which had
+  podiumd-infra's openzaak, openarchiefbeheer, openbeheer, omc and keycloak-service). The rule is the same as
+  #836's: a PathPrefix /admin copy of the `/` rule with the allowlist's ExtensionRef first.

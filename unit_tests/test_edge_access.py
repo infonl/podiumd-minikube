@@ -9,6 +9,8 @@ from podiumd_minikube import edge_access
     ("service", "host", "guard"),
     [
         ("openzaak-nginx", "openzaak.local", "admin"),
+        ("objecten-nginx", "objecten.local", "admin"),
+        ("openvtb", "openvtb.local", "admin"),
         ("keycloak-service", "keycloak.local", "admin"),
         ("keycloak-service", "keycloak-admin.local", "all"),
         ("monitoring-logging-grafana", "grafana.local", "all"),
