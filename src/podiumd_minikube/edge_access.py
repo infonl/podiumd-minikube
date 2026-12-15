@@ -35,12 +35,12 @@ ADMIN_SOURCES: dict[str, list[str]] = {
 # Kees: nothing from the laptop is blocked; where podiumd-infra adds infra.yaml access.adminAllow.
 RFC1918 = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 # The backends whose /admin the allowlist guards: podiumd-infra's (omc, keycloak-service) and every Django app's
-# (helm-charts #836, migrate-gateway-admin-allowlist.py DJANGO_SERVICES). WHOLE_SERVICES: guarded whole, as an
-# "-admin" host of keycloak-service.
+# (helm-charts #836, migrate-gateway-admin-allowlist.py DJANGO_SERVICES), without "-nginx": the estates route to an
+# app's nginx Service, the chart's Ingresses of objecten, opennotificaties and referentielijsten to the app itself.
+# WHOLE_SERVICES: guarded whole, as an "-admin" host of keycloak-service.
 ADMIN_PATH_SERVICES = frozenset((
-    "omc", "keycloak-service", "objecten-nginx", "objecttypen-nginx", "openarchiefbeheer-nginx", "openbeheer-nginx",
-    "openformulieren-nginx", "openinwoner-nginx", "openklant-nginx", "opennotificaties-nginx", "openvtb",
-    "openzaak-nginx", "referentielijsten-nginx",
+    "omc", "keycloak-service", "objecten", "objecttypen", "openarchiefbeheer", "openbeheer", "openformulieren",
+    "openinwoner", "openklant", "opennotificaties", "openvtb", "openzaak", "referentielijsten",
 ))  # fmt: skip
 WHOLE_SERVICES = frozenset(("monitoring-logging-grafana",))
 EER = (
@@ -132,7 +132,7 @@ def guard(service: str, host: str) -> str:
         service == "keycloak-service" and host.split(".", maxsplit=1)[0].endswith("-admin")
     ):
         return "all"
-    return "admin" if service in ADMIN_PATH_SERVICES else ""
+    return "admin" if service.removesuffix("-nginx") in ADMIN_PATH_SERVICES else ""
 
 
 def extension(name: str = ALLOWLIST) -> Doc:

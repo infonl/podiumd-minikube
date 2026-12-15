@@ -11715,3 +11715,6 @@ hr-office-addin (its task pane must stay frameable).
   openklant, opennotificaties, openvtb and referentielijsten added to `edge_access.ADMIN_PATH_SERVICES` (which had
   podiumd-infra's openzaak, openarchiefbeheer, openbeheer, omc and keycloak-service). The rule is the same as
   #836's: a PathPrefix /admin copy of the `/` rule with the allowlist's ExtensionRef first.
+  Live: objecten, objecttypen, opennotificaties and referentielijsten got no /admin rule, because the chart's
+  Ingresses route to the app's own Service (`objecten`), not to an `-nginx` one as the estates' gateway files do.
+  `guard` now compares the name without "-nginx".
