@@ -11661,6 +11661,12 @@ without theirs).
   counts went with that replaced pod.
 - The other restart counts (etcd, kube-apiserver, Cilium, cainjector, webhook: exit 255 Unknown at
   2026-12-08 09:02 CET) are the minikube container restarting then, not suspend.
+- Follow-up 2026-12-15: the cert-manager webhook's serving certificate (a 7-day leaf from its CA Secret, which
+  is valid until 2027-10-28) expired at 09:03 CET. It was issued when the pod started (2026-12-08 09:02 CET) and
+  never renewed: the renewal timer runs on the monotonic clock, which a week of nightly suspends held back. Every
+  Certificate apply then failed ("x509: certificate has expired"), so `deploy` stopped in gateway.apply.
+  `kubectl rollout restart deploy/cert-manager-webhook` issued a new leaf (valid until 2026-12-22). Not fixed yet:
+  it recurs about a week after a webhook start on a laptop that suspends.
 
 ## Prototype: security header defaults at the edge, by hand (podiumd-tests, 2026-12-14)
 
