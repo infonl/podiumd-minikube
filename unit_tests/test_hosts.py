@@ -30,3 +30,12 @@ def test_chart_hosts_renders_every_profile(fake_run: FakeRun, monkeypatch: pytes
 
 def test_hosts_line_ends_with_the_marker():
     assert hosts.hosts_line("10.0.0.1", ["a.local", "b.local"]) == f"10.0.0.1 a.local b.local  {hosts.MARKER}"
+
+
+def test_ingress_hosts_are_sorted_and_unique():
+    docs: list[dict[str, object]] = [
+        {"kind": "Ingress", "spec": {"rules": [{"host": "zac.local"}, {"host": "a.local"}]}},
+        {"kind": "Ingress", "spec": {"rules": [{"host": "zac.local"}, {"http": {}}]}},
+        {"kind": "Service", "spec": {"rules": [{"host": "not.local"}]}},
+    ]
+    assert hosts.ingress_hosts(docs) == ["a.local", "zac.local"]

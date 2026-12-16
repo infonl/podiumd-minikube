@@ -11729,3 +11729,18 @@ and its https answers carry `Server: nginx` without a version. The WAF (`waf.py`
 server only redirects (nothing reaches NGF; `_location` lost its http variant), and `server_tokens off`. The
 older note "HTTP keeps working, as in ExternalsPodiumD (no redirect)" (Traefik era) was wrong for the estate.
 `test_waf_mtls`'s forged-headers-over-http test now expects the redirect.
+
+## Open Archiefbeheer on podiumd<4.11 (4.10.4 fresh install, 2026-12-16)
+
+Scenario 3 of the 4.10.4 test plan (fresh install of combined 4.10.4 15c5f8a0) showed that values.yaml had
+become 4.11-only for Open Archiefbeheer since ac0d875/4ed3d53: its pods waited on the missing ConfigMap
+`openarchiefbeheer-podiumd-settings`, PYTHONPATH no longer reached the chart's `openarchiefbeheer-patches`
+(Open Archiefbeheer 2.0.0's patch), the image default `conf.docker` replaced our no-2FA module, and the config Job
+failed on `external_registers.openproduct` ("Extra inputs are not permitted"; 2.2.0 requires it, 2.0.0 rejects
+it). `manifests.oab_patches_for_settings` adapts the render when it has `openarchiefbeheer-patches` but not
+`openarchiefbeheer-podiumd-settings`: the settings volume points at the patches, mounted at
+`/opt/podiumd-patches` on PYTHONPATH, `DJANGO_SETTINGS_MODULE` is `openarchiefbeheer.conf.docker_no2fa`, and
+openproduct is dropped. Fixed live first (rev 1 by hand, then rev 2 through the fixup); our
+`openarchiefbeheer-create-superuser` Job, timed out meanwhile, was recreated by hand. `ingress_hosts` moved
+to `hosts.py` to keep `manifests.py` within 1000 lines. Also seen: on a fresh install `openzaak-config` failed 4
+times with "Realm does not exist" until the podiumd realm import completed, then succeeded (Job backoff).

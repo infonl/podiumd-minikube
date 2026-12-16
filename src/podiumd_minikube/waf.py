@@ -11,8 +11,8 @@ import json
 import re
 
 from podiumd_minikube import gateway
+from podiumd_minikube import hosts
 from podiumd_minikube import kube
-from podiumd_minikube import manifests
 from podiumd_minikube import process
 from podiumd_minikube import tls
 from podiumd_minikube.objects import Doc
@@ -204,7 +204,7 @@ def _location(headers: dict[str, str]) -> list[str]:
 
 def mtls_hosts(docs: list[Doc]) -> list[str]:
     """Return the hosts that ask for a client certificate: those of the rendered Ingresses to MTLS_SERVICE."""
-    return manifests.ingress_hosts(docs, MTLS_SERVICE)
+    return hosts.ingress_hosts(docs, MTLS_SERVICE)
 
 
 def _mtls_server(host: str, tls_files: list[str]) -> list[str]:

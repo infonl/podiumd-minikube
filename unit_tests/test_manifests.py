@@ -365,6 +365,52 @@ def test_mount_zaakbrug_role_mapping_mounts_both_files_only_with_the_configmap()
     assert "volumes" not in untouched["spec"]["template"]["spec"]
 
 
+def test_oab_patches_for_settings_mounts_the_patches_only_before_podiumd_4_11():
+    def render(*configmaps: str) -> list[Doc]:
+        mount = {
+            "name": "podiumd-settings",
+            "mountPath": "/app/src/openarchiefbeheer/conf/podiumd.py",
+            "subPath": "podiumd.py",
+        }
+        volumes = [
+            {"name": "no2fa", "configMap": {"name": "openarchiefbeheer-no2fa-settings"}},
+            {"name": "podiumd-settings", "configMap": {"name": manifests.OAB_SETTINGS}},
+        ]
+        containers = [{"name": "openarchiefbeheer", "volumeMounts": [mount]}, {"name": "sidecar"}]
+        deployment: Doc = {
+            "kind": "Deployment",
+            "metadata": {"name": "openarchiefbeheer"},
+            "spec": {"template": {"spec": {"volumes": volumes, "containers": containers}}},
+        }
+        settings: Doc = {"kind": "ConfigMap", "metadata": {"name": "openarchiefbeheer"}, "data": {}}
+        registers = "external_registers:\n  objecten: {enabled: true}\n  openproduct: {enabled: false}\n"
+        configuration: Doc = {
+            "kind": "ConfigMap",
+            "metadata": {"name": "openarchiefbeheer-configuration"},
+            "data": {"configuration.yaml": registers},
+        }
+        return [
+            deployment,
+            settings,
+            configuration,
+            *({"kind": "ConfigMap", "metadata": {"name": name}} for name in configmaps),
+        ]
+
+    old = render(manifests.OAB_PATCHES)
+    manifests.oab_patches_for_settings(old)
+    spec = old[0]["spec"]["template"]["spec"]
+    assert spec["volumes"][1] == {"name": "podiumd-settings", "configMap": {"name": manifests.OAB_PATCHES}}
+    web, sidecar = spec["containers"]
+    assert web["volumeMounts"] == [{"name": "podiumd-settings", "mountPath": "/opt/podiumd-patches", "subPath": ""}]
+    assert web["env"] == [{"name": "PYTHONPATH", "value": "/opt/podiumd-patches"}]
+    assert "env" not in sidecar
+    assert old[1]["data"] == {"DJANGO_SETTINGS_MODULE": "openarchiefbeheer.conf.docker_no2fa"}
+    assert old[2]["data"]["configuration.yaml"] == "external_registers:\n  objecten:\n    enabled: true\n"
+    current = render(manifests.OAB_SETTINGS, manifests.OAB_PATCHES)
+    manifests.oab_patches_for_settings(current)
+    assert current == render(manifests.OAB_SETTINGS, manifests.OAB_PATCHES)
+
+
 def test_fork_open_inwoner_workers_starts_only_the_web_container_without_lazy_apps():
     containers: list[Doc] = [{"name": "openinwoner"}, {"name": "sidecar"}]
     web: Doc = {

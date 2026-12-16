@@ -291,7 +291,7 @@ ZAC_DEPLOYMENT = "zac"
 NGINX_FRONTS = {ZAC_DEPLOYMENT: "zac-nginx"}
 
 
-def _ingress_rules(docs: list[Doc]) -> list[Doc]:
+def ingress_rules(docs: list[Doc]) -> list[Doc]:
     """Return the rules of every Ingress in docs."""
     rules: list[Doc] = []
     for doc in docs:
@@ -303,26 +303,13 @@ def _ingress_rules(docs: list[Doc]) -> list[Doc]:
 def route_through_nginx(docs: list[Doc]) -> None:
     """Points Ingress backends of NGINX_FRONTS apps at their nginx Service when the render has it."""
     services = {name_of(doc) for doc in docs if doc.get("kind") == "Service"}
-    for rule in _ingress_rules(docs):
+    for rule in ingress_rules(docs):
         paths: list[Doc] = section(rule, "http").get("paths") or []
         for path in paths:
             service = section(section(path, "backend"), "service")
             front = NGINX_FRONTS.get(service.get("name", ""))
             if front in services:
                 service["name"] = front
-
-
-def _backends(rule: Doc) -> set[str]:
-    paths: list[Doc] = section(rule, "http").get("paths") or []
-    return {str(section(section(path, "backend"), "service").get("name")) for path in paths}
-
-
-def ingress_hosts(docs: list[Doc], service: str | None = None) -> list[str]:
-    """Sorted unique hosts of the Ingresses in docs; with service, only those of rules with that backend."""
-    rules = [rule for rule in _ingress_rules(docs) if rule.get("host")]
-    if service is not None:
-        rules = [rule for rule in rules if service in _backends(rule)]
-    return sorted({str(rule["host"]) for rule in rules})
 
 
 def drop_duplicate_env(docs: list[Doc]) -> None:
@@ -673,6 +660,36 @@ def mount_zaakbrug_role_mapping(docs: list[Doc]) -> None:
         container["volumeMounts"] = [*(container.get("volumeMounts") or []), *added]
 
 
+OAB_PATCHES = "openarchiefbeheer-patches"
+OAB_SETTINGS = "openarchiefbeheer-podiumd-settings"
+_OAB_PATCHES_DIR = "/opt/podiumd-patches"
+
+
+def oab_patches_for_settings(docs: list[Doc]) -> None:
+    """podiumd<4.11 (OAB 2.0): the chart's OAB_PATCHES on PYTHONPATH, the no-2FA module, no openproduct register."""
+    if find(docs, "ConfigMap", OAB_SETTINGS) or not find(docs, "ConfigMap", OAB_PATCHES):
+        return
+    for spec in filter(None, map(_pod_spec, docs)):
+        _mount_oab_patches(spec)
+    settings = find(docs, "ConfigMap", "openarchiefbeheer") or {}
+    section(settings, "data")["DJANGO_SETTINGS_MODULE"] = "openarchiefbeheer.conf.docker_no2fa"
+    for doc in docs:
+        configuration = _configuration_yaml(doc, "openarchiefbeheer-configuration")
+        if configuration is not None and configuration.get("external_registers", {}).pop("openproduct", None):
+            doc["data"]["configuration.yaml"] = serialize_yaml(configuration, sort_keys=False)
+
+
+def _mount_oab_patches(spec: Doc) -> None:
+    for volume in spec.get("volumes") or ():
+        if section(volume, "configMap").get("name") == OAB_SETTINGS:
+            volume["configMap"] = {"name": OAB_PATCHES}
+    for container in _containers(spec):
+        mounts = [item for item in container.get("volumeMounts") or () if item.get("subPath") == "podiumd.py"]
+        for mount in mounts:
+            mount.update(mountPath=_OAB_PATCHES_DIR, subPath="")
+            add_env(container, {"PYTHONPATH": _OAB_PATCHES_DIR})
+
+
 # KISS's and Open Inwoner's indexes take Elasticsearch's default of 1 replica, which a single node never assigns (the
 # estates run 3 nodes): their Elasticsearch would stay yellow.
 NO_REPLICAS = {"index": {"number_of_replicas": 0}}
@@ -939,6 +956,7 @@ POST_RENDER_STEPS = (
     tune_solr,
     ease_solr_start,
     mount_zaakbrug_role_mapping,
+    oab_patches_for_settings,
     fork_open_inwoner_workers,
     no_replicas_kiss,
     no_replicas_open_inwoner,
