@@ -11718,3 +11718,14 @@ hr-office-addin (its task pane must stay frameable).
   Live: objecten, objecttypen, opennotificaties and referentielijsten got no /admin rule, because the chart's
   Ingresses route to the app's own Service (`objecten`), not to an `-nginx` one as the estates' gateway files do.
   `guard` now compares the name without "-nginx".
+
+## WAF: port 80 redirects to https, no nginx version (2026-12-16)
+
+podiumd-tests' smoke tests (`tests/smoke/test_web_security.py`, handoff 8c4a99f6) failed on every public host:
+`http://openinwoner.local/` answered 200 with the session cookie, and every response had `Server: nginx/1.30.6`.
+ExternalsPodiumD's edge, probed read-only (test-ita, test-contact): the Application Gateway itself answers port 80
+with `301` to `https://$host$request_uri` (`Server: Microsoft-Azure-Application-Gateway/v2`, also for a POST),
+and its https answers carry `Server: nginx` without a version. The WAF (`waf.py`) now does the same: its port-80
+server only redirects (nothing reaches NGF; `_location` lost its http variant), and `server_tokens off`. The
+older note "HTTP keeps working, as in ExternalsPodiumD (no redirect)" (Traefik era) was wrong for the estate.
+`test_waf_mtls`'s forged-headers-over-http test now expects the redirect.

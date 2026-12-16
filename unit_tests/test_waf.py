@@ -22,21 +22,22 @@ ZAC = {
 }
 
 
-def test_config_keeps_ngfs_limits_and_proxies_both_listeners_to_ngf():
+def test_config_keeps_ngfs_limits_and_redirects_http_to_https():
     text = waf.config([])
     assert "client_max_body_size 0;" in text
     assert "proxy_buffers 8 128k;" in text
     assert "proxy_busy_buffers_size 256k;" in text
-    assert f"proxy_pass http://{gateway.NGF_SERVICE}.{EDGE_NAMESPACE}.svc.cluster.local:80;" in text
     assert f"proxy_pass https://{gateway.NGF_SERVICE}.{EDGE_NAMESPACE}.svc.cluster.local:443;" in text
+    assert "proxy_pass http://" not in text
     assert "proxy_ssl_name $host;" in text
-    assert "return 301" not in text
+    assert "return 301 https://$host$request_uri;" in text
+    assert "server_tokens off;" in text
 
 
 def test_config_removes_client_certificate_headers_a_client_sent():
     text = waf.config(["inway.local"])
     for header, variable in waf.CLIENT_CERT_HEADERS.items():
-        assert text.count(f'proxy_set_header {header} "";') == 2
+        assert text.count(f'proxy_set_header {header} "";') == 1
         assert text.count(f"proxy_set_header {header} {variable};") == 1
 
 

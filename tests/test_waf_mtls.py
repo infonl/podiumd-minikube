@@ -33,10 +33,9 @@ def test_no_certificate_reaches_the_inway_without_one():
 
 
 @pytest.mark.usefixtures("edge_ip")
-def test_forged_headers_over_http_are_removed():
+def test_forged_headers_over_http_reach_nothing():
     response = requests.get(INWAY.replace("https://", "http://", 1), headers=FORGED, allow_redirects=False, timeout=30)
-    if response.status_code != 301:
-        assert _answer(response) == (401, "client_certificate_required")
+    assert (response.status_code, response.headers["Location"]) == (301, INWAY)
 
 
 @pytest.mark.usefixtures("edge_ip")

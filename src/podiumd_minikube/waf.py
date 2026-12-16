@@ -166,6 +166,8 @@ def _http_directives() -> list[str]:
         f"proxy_buffers {buffers['number']} {buffers['size']};",
         f"proxy_busy_buffers_size {buffering['busyBuffersSize']};",
         "proxy_http_version 1.1;",
+        # As the Application Gateway, whose Server header names no version.
+        "server_tokens off;",
         "ssl_protocols TLSv1.2 TLSv1.3;",
         f"ssl_ciphers {':'.join(TLS12_CIPHERS)};",
         "ssl_prefer_server_ciphers on;",
@@ -180,19 +182,17 @@ def _server(listen: str, lines: list[str]) -> list[str]:
     return ["server {", *_indented([f"listen {listen};", *lines]), "}"]
 
 
-def _location(scheme: str, port: int, headers: dict[str, str]) -> list[str]:
-    """Return location / to NGF's listener of scheme, with the Application Gateway's X-Forwarded headers and headers.
+def _location(headers: dict[str, str]) -> list[str]:
+    """Return location / to NGF's https listener, with the Application Gateway's X-Forwarded headers and headers.
 
     An empty value in headers removes that header.
     """
-    upstream = [f"proxy_pass {scheme}://{NGF}:{port};"]
-    if scheme == "https":
-        upstream += ["proxy_ssl_server_name on;", "proxy_ssl_name $host;"]
+    upstream = [f"proxy_pass https://{NGF}:443;", "proxy_ssl_server_name on;", "proxy_ssl_name $host;"]
     forwarded = {
         "Host": "$host",
         "X-Forwarded-For": "$proxy_add_x_forwarded_for",
-        "X-Forwarded-Proto": scheme,
-        "X-Forwarded-Port": str(port),
+        "X-Forwarded-Proto": "https",
+        "X-Forwarded-Port": "443",
         "X-Original-Host": "$host",
         "Upgrade": "$http_upgrade",
         "Connection": "$connection_upgrade",
@@ -210,12 +210,12 @@ def mtls_hosts(docs: list[Doc]) -> list[str]:
 def _mtls_server(host: str, tls_files: list[str]) -> list[str]:
     """Return the server of host: any client certificate or none, forwarded in the headers."""
     verify = [f"server_name {host};", *tls_files, "ssl_verify_client optional_no_ca;"]
-    return _server(f"{HTTPS_PORT} ssl", [*verify, *_location("https", 443, CLIENT_CERT_HEADERS)])
+    return _server(f"{HTTPS_PORT} ssl", [*verify, *_location(CLIENT_CERT_HEADERS)])
 
 
 def config(client_certificate_hosts: list[str]) -> str:
-    """Return the WAF's nginx server config: port 80 and 443 to NGF's, a server per mTLS host, and a health endpoint
-    of its own.
+    """Return the WAF's nginx server config: port 80 redirects to https, 443 to NGF's, a server per mTLS host, and a
+    health endpoint of its own.
     """
     health = ["modsecurity off;", "access_log off;", 'location = /healthz { return 200 "OK"; }']
     cleared: dict[str, str] = dict.fromkeys(CLIENT_CERT_HEADERS, "")
@@ -223,9 +223,9 @@ def config(client_certificate_hosts: list[str]) -> str:
     blocks = [
         _http_directives(),
         _server(str(HEALTH_PORT), health),
-        # No redirect to https here: NGF redirects, as behind the Application Gateway.
-        _server(f"{HTTP_PORT} default_server", _location("http", 80, cleared)),
-        _server(f"{HTTPS_PORT} ssl default_server", [*tls_files, *_location("https", 443, cleared)]),
+        # As ExternalsPodiumD's Application Gateway: a 301 to the same URL over https, nothing reaches NGF.
+        _server(f"{HTTP_PORT} default_server", ["modsecurity off;", "return 301 https://$host$request_uri;"]),
+        _server(f"{HTTPS_PORT} ssl default_server", [*tls_files, *_location(cleared)]),
         *(_mtls_server(host, tls_files) for host in client_certificate_hosts),
     ]
     return "\n\n".join("\n".join(block) for block in blocks)
