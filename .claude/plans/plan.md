@@ -11744,3 +11744,7 @@ openproduct is dropped. Fixed live first (rev 1 by hand, then rev 2 through the 
 `openarchiefbeheer-create-superuser` Job, timed out meanwhile, was recreated by hand. `ingress_hosts` moved
 to `hosts.py` to keep `manifests.py` within 1000 lines. Also seen: on a fresh install `openzaak-config` failed 4
 times with "Realm does not exist" until the podiumd realm import completed, then succeeded (Job backoff).
+Then scenario 2's fresh 4.9.6 showed the same stall with neither ConfigMap (4.9.6 has no patches): the volume now
+points at `openarchiefbeheer-patches` with `optional: true`, an empty directory on PYTHONPATH where the chart has
+none. Fixed live first, as before. Also on that fresh 4.9.6: post-install hook `referentielijsten-config` used its
+6 retries before Keycloak was ready (rev 1 failed); the rerun (rev 2) passed.

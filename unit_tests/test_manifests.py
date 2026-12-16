@@ -399,13 +399,17 @@ def test_oab_patches_for_settings_mounts_the_patches_only_before_podiumd_4_11():
     old = render(manifests.OAB_PATCHES)
     manifests.oab_patches_for_settings(old)
     spec = old[0]["spec"]["template"]["spec"]
-    assert spec["volumes"][1] == {"name": "podiumd-settings", "configMap": {"name": manifests.OAB_PATCHES}}
+    patches = {"name": manifests.OAB_PATCHES, "optional": True}
+    assert spec["volumes"][1] == {"name": "podiumd-settings", "configMap": patches}
     web, sidecar = spec["containers"]
     assert web["volumeMounts"] == [{"name": "podiumd-settings", "mountPath": "/opt/podiumd-patches", "subPath": ""}]
     assert web["env"] == [{"name": "PYTHONPATH", "value": "/opt/podiumd-patches"}]
     assert "env" not in sidecar
     assert old[1]["data"] == {"DJANGO_SETTINGS_MODULE": "openarchiefbeheer.conf.docker_no2fa"}
     assert old[2]["data"]["configuration.yaml"] == "external_registers:\n  objecten:\n    enabled: true\n"
+    oldest = render()
+    manifests.oab_patches_for_settings(oldest)
+    assert oldest[0]["spec"]["template"]["spec"]["volumes"][1]["configMap"] == patches
     current = render(manifests.OAB_SETTINGS, manifests.OAB_PATCHES)
     manifests.oab_patches_for_settings(current)
     assert current == render(manifests.OAB_SETTINGS, manifests.OAB_PATCHES)

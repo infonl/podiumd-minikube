@@ -667,7 +667,7 @@ _OAB_PATCHES_DIR = "/opt/podiumd-patches"
 
 def oab_patches_for_settings(docs: list[Doc]) -> None:
     """podiumd<4.11 (OAB 2.0): the chart's OAB_PATCHES on PYTHONPATH, the no-2FA module, no openproduct register."""
-    if find(docs, "ConfigMap", OAB_SETTINGS) or not find(docs, "ConfigMap", OAB_PATCHES):
+    if find(docs, "ConfigMap", OAB_SETTINGS):
         return
     for spec in filter(None, map(_pod_spec, docs)):
         _mount_oab_patches(spec)
@@ -682,7 +682,7 @@ def oab_patches_for_settings(docs: list[Doc]) -> None:
 def _mount_oab_patches(spec: Doc) -> None:
     for volume in spec.get("volumes") or ():
         if section(volume, "configMap").get("name") == OAB_SETTINGS:
-            volume["configMap"] = {"name": OAB_PATCHES}
+            volume["configMap"] = {"name": OAB_PATCHES, "optional": True}  # podiumd<4.10: no patches
     for container in _containers(spec):
         mounts = [item for item in container.get("volumeMounts") or () if item.get("subPath") == "podiumd.py"]
         for mount in mounts:
