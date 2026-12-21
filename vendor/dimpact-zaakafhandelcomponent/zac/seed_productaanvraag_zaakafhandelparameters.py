@@ -68,6 +68,12 @@ NIET_ONTVANKELIJK_RESULTAAT_NAAM = os.environ["NIET_ONTVANKELIJK_RESULTAAT_NAAM"
 PRODUCTAANVRAAGTYPE = os.environ["PRODUCTAANVRAAGTYPE"]
 
 
+class HttpError(RuntimeError):
+    def __init__(self, message, code):
+        super().__init__(message)
+        self.code = code
+
+
 def http(method, url, *, headers=None, data=None, opener=None):
     body = json.dumps(data).encode() if data is not None else None
     req = urllib.request.Request(url, data=body, method=method)
@@ -81,7 +87,8 @@ def http(method, url, *, headers=None, data=None, opener=None):
             raw = resp.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"{method} {url} -> HTTP {exc.code}: {exc.read().decode(errors='replace')}") from exc
+        message = f"{method} {url} -> HTTP {exc.code}: {exc.read().decode(errors='replace')}"
+        raise HttpError(message, exc.code) from exc
 
 
 def zgw_jwt(client_id, secret):
@@ -147,14 +154,28 @@ def zac_session(password):
     return opener
 
 
-def zac_session_on_version(password):
-    """A ZAC session once ZAC runs ZAC_VERSION: the podiumd release replaces ZAC after this Job starts."""
+def zac_beheer_session(password, zaaktype_uuid):
+    """Return a ZAC session and the zaaktype's resultaattypen once ZAC runs ZAC_VERSION and grants beheer.
+
+    The podiumd release replaces ZAC after this Job starts, and ZAC answers 403 until
+    pabc-keycloak-groups-job has mapped group beheerders (8 minutes on a fresh install).
+    """
     while True:
         session = zac_session(password)
         build = http("GET", f"{ZAC_BASE_URL}/health-check/build-informatie", opener=session)
-        if build.get("versienummer") == ZAC_VERSION:
-            return session
-        print(f"ZAC runs {build.get('versienummer')}, waiting for {ZAC_VERSION}", flush=True)
+        if build.get("versienummer") != ZAC_VERSION:
+            print(f"ZAC runs {build.get('versienummer')}, waiting for {ZAC_VERSION}", flush=True)
+        else:
+            try:
+                # ZAC's own endpoint, not Open Zaak's: zaakNietOntvankelijkResultaattype takes ZAC's
+                # RestResultaattype shape (its "id"), not Open Zaak's resultaattype resource.
+                return session, http(
+                    "GET", f"{ZAC_BASE_URL}/zaakafhandelparameters/resultaattypes/{zaaktype_uuid}", opener=session
+                )
+            except HttpError as exc:
+                if exc.code != 403:
+                    raise
+                print(f"ZAC denies {SEED_USERNAME} beheer, waiting for PABC's group mapping", flush=True)
         time.sleep(10)
 
 
@@ -220,21 +241,8 @@ def main():
     zaaktype = current[0]
     zaaktype_uuid = zaaktype["url"].rstrip("/").rsplit("/", 1)[-1]
 
-    session = zac_session_on_version(seed_user_password())
+    session, resultaattypen = zac_beheer_session(seed_user_password(), zaaktype_uuid)
 
-    # Via ZAC's own endpoint, not openzaak's raw Catalogi API directly: it
-    # already returns RestResultaattype-shaped objects (id/naam/...) that
-    # can be dropped straight into zaakNietOntvankelijkResultaattype below -
-    # openzaak's own raw resultaattypen resource uses a different shape
-    # (omschrijving/url, no plain "naam"/"id") that ZAC's converter doesn't
-    # accept on write (confirmed live: only `.id` is read from this field,
-    # but it has to be *this* endpoint's "id", ZAC's own ZTC-client-mapped
-    # UUID, not openzaak's raw resource representation).
-    resultaattypen = http(
-        "GET",
-        f"{ZAC_BASE_URL}/zaakafhandelparameters/resultaattypes/{zaaktype_uuid}",
-        opener=session,
-    )
     resultaattype = next(
         (r for r in resultaattypen if r["naam"] == NIET_ONTVANKELIJK_RESULTAAT_NAAM),
         None,
