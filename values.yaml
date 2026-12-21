@@ -2948,6 +2948,9 @@ podiumd:
           notifications_api_service_identifier: notificaties-api
     # podiumd's worker and beat take this list too.
     extraEnvVars:
+      # podiumd<4.11: its list lacks it, and without it Open VTB sends no CloudEvent.
+      - name: NOTIFICATIONS_SOURCE
+        value: openvtb
       - *python-bytecode-cache
     settings:
       # Laptop budget: 1 web process (chart 2); the chart's 2 threads stay.
