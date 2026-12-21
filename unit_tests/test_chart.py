@@ -59,3 +59,20 @@ keycloak:
         "--set", "images.nginx=nginxinc/nginx-unprivileged:1.31.6", "--set", "images.python=python:3.14.7-slim",
         "--set", "images.keycloakConfigCli=docker.io/adorsys/keycloak-config-cli:6.5.1-26.5.5",
     ]  # fmt: skip
+
+
+def test_with_podiumd_env_puts_podiumds_entries_first_and_ours_win():
+    ours = {"openzaak": {"extraEnvVars": [{"name": "A", "value": "ours"}, {"name": "C", "value": "c"}]}, "other": 1}
+    defaults = {"openzaak": {"extraEnvVars": [{"name": "A", "value": "podiumd"}, {"name": "B", "value": "b"}]}}
+    values = chart.with_podiumd_env(ours, defaults)
+    assert values["openzaak"]["extraEnvVars"] == [
+        {"name": "B", "value": "b"},
+        {"name": "A", "value": "ours"},
+        {"name": "C", "value": "c"},
+    ]
+    assert values["other"] == 1
+
+
+def test_with_podiumd_env_leaves_apps_without_our_list():
+    defaults = {"openklant": {"extraEnvVars": [{"name": "B", "value": "b"}]}}
+    assert chart.with_podiumd_env({"openklant": {"enabled": True}}, defaults) == {"openklant": {"enabled": True}}

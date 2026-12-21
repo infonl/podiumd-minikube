@@ -102,16 +102,18 @@ def releases(helm_args: list[str]) -> list[Release]:
     own_sets = [
         arg for flag, value in _pairs(helm_args) if not value.startswith(_PODIUMD_ONLY) for arg in (flag, value)
     ]
+    defaults = chart.podiumd_defaults()
+    podiumd = chart.with_podiumd_env(values[PODIUMD], defaults)
     # Our templates read podiumd's values; Helm hands a subchart's defaults to the parent only
     # while the subchart is part of the release.
     own = Release(
         RELEASE_NAME,
         NAMESPACE,
         CHART_DIR,
-        {PODIUMD: chart.merged(chart.podiumd_defaults(), values[PODIUMD])},
+        {PODIUMD: chart.merged(defaults, podiumd)},
         [*own_sets, "--set", f"{PODIUMD}.enabled=false", "--set", "metrics.enabled=false"],
     )
-    found = [own, Release(PODIUMD, NAMESPACE, podiumd_tgz, values[PODIUMD], _split(helm_args, f"{PODIUMD}."))]
+    found = [own, Release(PODIUMD, NAMESPACE, podiumd_tgz, podiumd, _split(helm_args, f"{PODIUMD}."))]
     if _is_enabled(helm_args, "metrics.enabled", default=values["metrics"]["enabled"]):
         monitoring_tgz = chart.tarball(MONITORING)
         if monitoring_tgz is None:
@@ -129,10 +131,10 @@ def post_renderer_args(*, objecten_merged: bool, hold_zac: bool = False) -> list
 
 
 @contextmanager
-def values_file(release: Release) -> Generator[str]:
-    """release's values in a temporary file, for helm's --values."""
+def values_file(values: Doc) -> Generator[str]:
+    """values in a temporary file, for helm's --values."""
     with tempfile.NamedTemporaryFile("w", suffix=".yaml", encoding="utf-8") as file:
-        file.write(serialize_yaml(release.values))
+        file.write(serialize_yaml(values))
         file.flush()
         yield file.name
 
@@ -163,7 +165,7 @@ def deployed_revision(release: Release) -> str:
 def upgrade(release: Release, post_render: list[str]) -> None:
     """`helm upgrade --install` of release, output shown."""
     flags = MONITORING_ARGS if release.name == MONITORING else UPGRADE_ARGS
-    with values_file(release) as values:
+    with values_file(release.values) as values:
         args = ["upgrade", "--install", release.name, str(release.chart), "--namespace", release.namespace]
         args += ["--create-namespace", "--values", values, *release.sets, *flags, *HISTORY_ARGS, *post_render]
         print(f"\nhelm upgrade --install {release.name} (namespace {release.namespace})...")
@@ -173,7 +175,7 @@ def upgrade(release: Release, post_render: list[str]) -> None:
 
 def template(release: Release, *extra: str) -> str:
     """`helm template` of release with its values, before the post-renderer: manifests.fix_up applies the same."""
-    with values_file(release) as values:
+    with values_file(release.values) as values:
         return manifests.helm_template(
             "--values",
             values,

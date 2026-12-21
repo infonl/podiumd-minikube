@@ -503,9 +503,9 @@ podiumd:
       apiKey:
         value: unused-key
         header: x-api-key
-      # As the iConnect estates (asse, gron accp/prod) and the chart default; a test OIN
-      # replaces theirs. The BRP mock ignores the headers.
-      logLevel: "INFO"
+      # podiumd 4.11 refuses INFO with protocollering until ZAC 5.14 (its upgrade guide, B2).
+      # A test OIN replaces the estates'; the BRP mock ignores the headers.
+      logLevel: "WARNING"
       protocollering:
         enabled: true
         systemUser: "SystemUser"
@@ -604,17 +604,12 @@ podiumd:
     # Open Inwoner ship no bytecode for their site-packages, in directories their user
     # cannot write, so every new Python process compiles the libraries again: each
     # Celery liveness probe (openformulieren-worker 6.3 CPU s every 50 s; 1.5 s from
-    # the cache). CELERY_MAX_AGE: podiumd's item (Helm replaces lists).
+    # the cache). The deploy puts podiumd's own entries of each app's list before ours
+    # (chart.with_podiumd_env).
     extraEnvVars:
-      - name: CELERY_MAX_AGE
-        value: "315360000"
       - &python-bytecode-cache
         name: PYTHONPYCACHEPREFIX
         value: /tmp/pycache
-      # As podiumd's own list, which this one replaces (podiumd-chart-56): uWSGI finishes running requests on SIGTERM.
-      - &uwsgi-graceful-stop
-        name: UWSGI_HOOK_MASTER_START
-        value: "unix_signal:15 gracefully_kill_them_all"
     autoscaling:
       enabled: false
     flower:
@@ -1118,7 +1113,6 @@ podiumd:
       - name: DIGID_METADATA
         value: /app/media/metadata
       - *python-bytecode-cache
-      - *uwsgi-graceful-stop
     worker:
       replicaCount: 1
     lowLatencyWorker:
@@ -2231,7 +2225,6 @@ podiumd:
       - name: UWSGI_PROCESSES
         value: "2"
       - *python-bytecode-cache
-      - *uwsgi-graceful-stop
     # replicaCount, worker, beat and nginx already default to 1.
     tags:
       redis: false
@@ -2633,7 +2626,6 @@ podiumd:
       - name: DISABLE_2FA
         value: "True"
       - *python-bytecode-cache
-      - *uwsgi-graceful-stop
     settings:
       # Laptop budget: 2 web processes (image default 4); 1 thread each, as the image and ExternalsPodiumD.
       # Not 1 x 1: a request that calls the app itself would block.
@@ -2954,13 +2946,9 @@ podiumd:
         notifications_config_enable: true
         notifications_config:
           notifications_api_service_identifier: notificaties-api
-    # Replaces podiumd's list, so its NOTIFICATIONS_SOURCE is repeated (without it Open VTB sends no CloudEvent).
     # podiumd's worker and beat take this list too.
     extraEnvVars:
-      - name: NOTIFICATIONS_SOURCE
-        value: openvtb
       - *python-bytecode-cache
-      - *uwsgi-graceful-stop
     settings:
       # Laptop budget: 1 web process (chart 2); the chart's 2 threads stay.
       uwsgi:

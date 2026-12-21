@@ -11748,3 +11748,25 @@ Then scenario 2's fresh 4.9.6 showed the same stall with neither ConfigMap (4.9.
 points at `openarchiefbeheer-patches` with `optional: true`, an empty directory on PYTHONPATH where the chart has
 none. Fixed live first, as before. Also on that fresh 4.9.6: post-install hook `referentielijsten-config` used its
 6 retries before Keycloak was ready (rev 1 failed); the rerun (rev 2) passed.
+
+## podiumd's own extraEnvVars first; ZAC seed Job waits out 403 (helm-charts #855, 2026-12-21)
+
+podiumd-tests asked for a fresh 4.10.4 install and an upgrade to combined 4.11 fa0aff59, which has helm-charts
+#855 (redis-ha password, IN-3964). #855 gives every Maykin app's `extraEnvVars` `REDIS_PASSWORD` and the Redis
+addresses with it, and its validations fail the render when an environment's own list lacks them (Helm replaces
+lists). Our `values.yaml` replaced podiumd's list for openzaak, openinwoner, openarchiefbeheer, openformulieren and
+openvtb, and repeated podiumd's items by hand (CELERY_MAX_AGE, UWSGI_HOOK_MASTER_START, Open VTB's
+NOTIFICATIONS_SOURCE). `chart.with_podiumd_env` now puts the selected release's own entries of each app's list
+before ours, ours winning per name; `releases.releases` and the umbrella render (`deploy.Options.render`, used by
+`replicas`) both pass that. So the copies are gone and a podiumd change to these lists needs no edit here. On
+4.10.4 this adds podiumd's OPENZAAK_PORT, OPENVTB_PORT and Open Archiefbeheer's PYTHONPATH, which our lists had
+dropped (the PYTHONPATH value equals what `oab_patches_for_settings` sets). The 4.11 guide's B2 row instead asks
+each environment to repeat the chart's entries by hand: reported to podiumd-tests as a finding.
+
+`zac.brpApi.logLevel` INFO -> WARNING: fa0aff59's validations refuse INFO with protocollering on until ZAC 5.14
+(guide B2). The render of fa0aff59 with `--full` passes (46 REDIS_PASSWORD entries).
+
+The `zac-productaanvraag-zaakafhandelparameters` Job ran out of its 6 retries on a fresh 4.9.6: ZAC answers 403
+until `pabc-keycloak-groups-job` has mapped group beheerders (about 8 minutes). The seed script now logs in again
+every 10 s while ZAC answers 403 on its first beheer call, within the Job's 1800 s deadline (as it already waited
+for ZAC's version). podiumd-infra's `seed-zac-zaakafhandelparameters.sh` runs by hand and has no retry.

@@ -180,6 +180,28 @@ def podiumd_defaults(charts_dir: Path = CHARTS_DIR) -> Doc:
     return values
 
 
+def with_podiumd_env(values: Doc, defaults: Doc) -> Doc:
+    """Return values with podiumd's own extraEnvVars of each app before ours, ours winning per name.
+
+    Helm replaces lists, and podiumd's render fails without its entries (helm-charts #855: REDIS_PASSWORD).
+    """
+    result = dict(values)
+    for key, app in values.items():
+        own = _env_list(app)
+        names = {item["name"] for item in own}
+        theirs = [item for item in _env_list(defaults.get(key)) if item["name"] not in names]
+        if own and theirs:
+            result[key] = {**cast("Doc", app), "extraEnvVars": theirs + own}
+    return result
+
+
+def _env_list(app: object) -> list[Doc]:
+    """Return app's extraEnvVars, empty when app is no mapping or has none."""
+    if not isinstance(app, dict):
+        return []
+    return cast("list[Doc]", cast("Doc", app).get("extraEnvVars") or [])
+
+
 @dataclass(frozen=True)
 class ObjectenShape:
     """Which objecten/objecttypen chart layout the selected podiumd version ships.
