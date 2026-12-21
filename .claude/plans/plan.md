@@ -11770,3 +11770,15 @@ The `zac-productaanvraag-zaakafhandelparameters` Job ran out of its 6 retries on
 until `pabc-keycloak-groups-job` has mapped group beheerders (about 8 minutes). The seed script now logs in again
 every 10 s while ZAC answers 403 on its first beheer call, within the Job's 1800 s deadline (as it already waited
 for ZAC's version). podiumd-infra's `seed-zac-zaakafhandelparameters.sh` runs by hand and has no retry.
+
+Live (2026-12-21): fresh 4.10.4 (rev 2, 17:08 CET), then combined 4.11 61b551e7 (#855, #854) with guide D1-D3 (rev 3,
+17:51 CET). The first D2 run failed before any upgrade: `hosts.chart_hosts` and `provision.chart_images` rendered
+the umbrella chart without the merged lists. `releases.umbrella_template` is now the one umbrella render (also
+`Options.render`). Dropping Open VTB's NOTIFICATIONS_SOURCE lost it on 4.10.4 (podiumd 4.10.4's list lacks it;
+podiumd-tests' test_open_vtb_publishes_to_open_notificaties): kept for podiumd<4.11. Guide D1's Job 01 in
+61b551e7 fails with `syntax error at or near "s"`: helm-charts 5552bf31 put `ZAC's` in a single-quoted
+RAISE EXCEPTION literal (fix `ZAC''s`; reported via podiumd-tests); rerun with the fix: 1 reference backed up and
+restored by Job 02. Redis refuses commands without the password (NOAUTH); minikube runs redis-ha at 1 replica, so
+no sentinels. Frank!Gateway at 1 replica: the new inway and outway pods passed wait-for-etcd just before the
+etcd-auth Job restarted etcd-0, and each restarted twice (outway: etcd host not resolvable; inway: liveness on
+9080) while the old pods served until the new ones were Ready.
