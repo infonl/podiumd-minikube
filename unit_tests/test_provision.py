@@ -18,10 +18,10 @@ from podiumd_minikube import dependency
 from podiumd_minikube import disk
 from podiumd_minikube import edge_access
 from podiumd_minikube import gateway
-from podiumd_minikube import manifests
 from podiumd_minikube import memory
 from podiumd_minikube import pki
 from podiumd_minikube import provision
+from podiumd_minikube import releases
 from podiumd_minikube import waf
 from podiumd_minikube.paths import PROFILE
 from podiumd_minikube.process import UserError
@@ -186,7 +186,7 @@ def test_tune_kubelet_writes_only_what_differs(fake_run: FakeRun, pod_resolv: st
 def test_chart_images_render_everything_without_digests(monkeypatch: pytest.MonkeyPatch):
     rendered = f"image: a/app:1.0@sha256:{'0' * 64}\nimage: b/db:2\n"
     monkeypatch.setattr(chart, "everything_args", lambda: ["--set", "x=1"])
-    monkeypatch.setattr(manifests, "helm_template", lambda *args: rendered if args == ("--set", "x=1") else "")
+    monkeypatch.setattr(releases, "umbrella_template", lambda *args: rendered if args == ("--set", "x=1") else "")
     assert provision.chart_images() == ["a/app:1.0", "b/db:2"]
 
 

@@ -25,7 +25,7 @@ def test_chart_hosts_renders_every_profile(fake_run: FakeRun, monkeypatch: pytes
         "helm", "template", stdout=serialize_yaml_all([_ingress("zac.local", "kiss.local"), _ingress("zac.local")])
     )
     assert hosts.chart_hosts() == ["kiss.local", "zac.local"]
-    assert fake_run.calls[0][-2:] == ["--set", "all=true"]
+    assert fake_run.calls[0][-4:-2] == ["--set", "all=true"]
 
 
 def test_hosts_line_ends_with_the_marker():

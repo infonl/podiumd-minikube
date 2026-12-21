@@ -28,6 +28,7 @@ from podiumd_minikube import memory
 from podiumd_minikube import pki
 from podiumd_minikube import polling
 from podiumd_minikube import process
+from podiumd_minikube import releases
 from podiumd_minikube import waf
 from podiumd_minikube.paths import PROFILE
 
@@ -367,7 +368,7 @@ def remove_old_images(references: list[str]) -> None:
 
 def chart_images() -> list[str]:
     """Images of a render with every profile and monitoring-logging on, digests stripped."""
-    text = manifests.helm_template(*chart.everything_args())
+    text = releases.umbrella_template(*chart.everything_args())
     return manifests.images(manifests.strip_image_digests(text))
 
 

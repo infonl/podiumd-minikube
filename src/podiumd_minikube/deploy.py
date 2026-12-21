@@ -68,12 +68,7 @@ class Options:
 
     def render(self, *args: str, lookup: bool = True) -> manifests.Render:
         """`helm template` of the umbrella chart with these options and args, fixed up (hosts, images, tests)."""
-        podiumd = next(release for release in releases.releases([]) if release.name == releases.PODIUMD)
-        with releases.values_file({releases.PODIUMD: podiumd.values}) as values:
-            return self._fixed_up(
-                lambda *extra: manifests.helm_template(*extra, "--values", values, *self.helm_args, *args),
-                lookup=lookup,
-            )
+        return self._fixed_up(lambda *extra: releases.umbrella_template(*extra, *self.helm_args, *args), lookup=lookup)
 
     def render_release(self, release: releases.Release, *, lookup: bool = True) -> manifests.Render:
         """release as its `helm upgrade` installs it; each object carries the release's namespace."""

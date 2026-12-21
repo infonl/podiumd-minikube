@@ -2,6 +2,7 @@
 
 from podiumd_minikube import chart
 from podiumd_minikube import manifests
+from podiumd_minikube import releases
 from podiumd_minikube.objects import Doc
 
 MARKER = "# podiumd-minikube"
@@ -12,7 +13,7 @@ def chart_hosts() -> list[str]:
 
     No fixup changes a host, so only the Ingresses are parsed.
     """
-    return ingress_hosts(manifests.of_kind(manifests.helm_template(*chart.everything_args()), "Ingress"))
+    return ingress_hosts(manifests.of_kind(releases.umbrella_template(*chart.everything_args()), "Ingress"))
 
 
 def hosts_line(ip: str, hostnames: list[str]) -> str:

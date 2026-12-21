@@ -105,8 +105,8 @@ def test_render_passes_helm_args_and_splits_out_crds(fake_run: FakeRun):
     fake_run.on("helm", "template", stdout=serialize_yaml_all([crd, configmap]))
     render = deploy.Options(helm_args=["--set", "a=b"]).render("-s", "templates/x.yaml")
     argv = fake_run.ran("helm", "template")[0]
-    assert argv[-8:-5] == [*deploy.LOOKUP_ARGS, "--values"]
-    assert argv[-4:] == ["--set", "a=b", "-s", "templates/x.yaml"]
+    assert argv[-8:-2] == [*deploy.LOOKUP_ARGS, "--set", "a=b", "-s", "templates/x.yaml"]
+    assert argv[-2] == "--values"
     assert ([manifests.name_of(doc) for doc in render.docs], render.crds[0]["kind"]) == (["c"], crd["kind"])
 
 

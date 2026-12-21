@@ -103,7 +103,7 @@ def releases(helm_args: list[str]) -> list[Release]:
         arg for flag, value in _pairs(helm_args) if not value.startswith(_PODIUMD_ONLY) for arg in (flag, value)
     ]
     defaults = chart.podiumd_defaults()
-    podiumd = chart.with_podiumd_env(values[PODIUMD], defaults)
+    podiumd = podiumd_values()
     # Our templates read podiumd's values; Helm hands a subchart's defaults to the parent only
     # while the subchart is part of the release.
     own = Release(
@@ -122,6 +122,18 @@ def releases(helm_args: list[str]) -> list[Release]:
         sets = _split(helm_args, f"{MONITORING}.")
         found.append(Release(MONITORING, MONITORING_NAMESPACE, monitoring_tgz, values[MONITORING], sets))
     return found
+
+
+def podiumd_values() -> Doc:
+    """Return values.yaml's podiumd section with podiumd's own extraEnvVars entries (chart.with_podiumd_env)."""
+    values = parse_yaml(VALUES_YAML.read_text(encoding="utf-8")) or {}
+    return chart.with_podiumd_env(values[PODIUMD], chart.podiumd_defaults())
+
+
+def umbrella_template(*args: str) -> str:
+    """Raw `helm template` of this chart with args, podiumd's values as podiumd's release gets them."""
+    with values_file({PODIUMD: podiumd_values()}) as values:
+        return manifests.helm_template(*args, "--values", values)
 
 
 def post_renderer_args(*, objecten_merged: bool, hold_zac: bool = False) -> list[str]:
