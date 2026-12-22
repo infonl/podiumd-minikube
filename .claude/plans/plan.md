@@ -11782,3 +11782,21 @@ restored by Job 02. Redis refuses commands without the password (NOAUTH); miniku
 no sentinels. Frank!Gateway at 1 replica: the new inway and outway pods passed wait-for-etcd just before the
 etcd-auth Job restarted etcd-0, and each restarted twice (outway: etcd host not resolvable; inway: liveness on
 9080) while the old pods served until the new ones were Ready.
+
+## helm-charts combined 4.10.5 on minikube (2026-12-22)
+
+podiumd-tests asked for a 4.10.5 test round: a fresh published 4.10.4 (rev 1, plus the fresh install's
+second pass with KISS's website, rev 2; 1277 s), then an upgrade to verify/combined-4.10.5-open-prs
+8d15d70b (rev 3, 542 s, podiumd helm upgrade 442 s). The branch moved twice during the round (09080f74,
+3729b568, 8d15d70b). 8d15d70b brings redis-operator 0.28.1 (#868), whose CRDs the chart's
+`scripts/install-redis-operator-crds.sh --context minikube` applies before the upgrade (dry-run first).
+
+- The operator restarted redis-ha-0 once. openarchiefbeheer-worker, openinwoner-worker,
+  openinwoner-celery-monitor and openklant-worker restarted 1-2 times while Redis was down, then ran.
+- The realm import Jobs ran keycloak-config-cli 6.6.0-26.8.1 with its new java command
+  (`-Dpolyglot.engine.userResourceCache=/tmp/graalvm`) against Keycloak 26.8.3, before the operator
+  rolled keycloak-0 to 26.8.4; no AccessDenied or GraalVM errors.
+- The KISS sync CronJobs run at :15 from 06 to 14 on weekdays, so a Job created from each checked
+  kiss-elastic-sync 3.3.0 (all three indexed).
+- frankgateway-inway-seed and -outway-seed each failed once with APISIX's 503 "has no healthy etcd
+  endpoint available" while etcd restarted; the retry passed (as on 2026-12-21).
