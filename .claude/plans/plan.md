@@ -11800,3 +11800,11 @@ second pass with KISS's website, rev 2; 1277 s), then an upgrade to verify/combi
   kiss-elastic-sync 3.3.0 (all three indexed).
 - frankgateway-inway-seed and -outway-seed each failed once with APISIX's 503 "has no healthy etcd
   endpoint available" while etcd restarted; the retry passed (as on 2026-12-21).
+- Later heads, each a plain upgrade on podiumd-tests' request: 5bb4481c (rev 4: Keycloak and operator
+  26.8.4 on rebuilt digests, api-proxy `resolver ... ipv6=off` (#869), Open Zaak
+  `CELERY_RESULT_BACKEND=disabled` and `UWSGI_HARAKIRI=120` (#870)), d4e1b40d (rev 5: #874 api-proxy
+  upstream blocks with `server <host> resolve`, nginx 1.31.11) and a67cf3cf (rev 6: #874 closed, #875
+  reverts #869). minikube's api-proxy never logged the IPv6 "Network is unreachable" lines #869 fixes.
+- A re-run of the realm imports against Keycloak 26.8.4: the Jobs are gone after their TTL, so copies
+  come from `helm get manifest`; keycloak-config-cli skips an unchanged realm by its checksum (1.5 s),
+  so a full import needs `IMPORT_CACHE_ENABLED=false` (2.8 and 5.7 s, no errors).
