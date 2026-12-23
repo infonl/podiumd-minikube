@@ -196,16 +196,17 @@ def with_podiumd_env(values: Doc, defaults: Doc) -> Doc:
 
 
 def with_podiumd_frankgateway(values: Doc, defaults: Doc) -> Doc:
-    """Return values without the frankgateway keys that podiumd's values lack.
+    """Return values with null for the frankgateway keys that podiumd's values lack.
 
     podiumd<4.11: 4.10 needs admin keys and runs etcd; 4.11's render fails while admin, dashboard or etcd is set.
+    Null, not left out: Helm would take them from this chart's values.yaml in the umbrella render.
     """
     ours = values.get("frankgateway")
     known = defaults.get("frankgateway")
     if not isinstance(ours, dict) or not isinstance(known, dict):
         return values
-    kept = {key: setting for key, setting in cast("Doc", ours).items() if key in known}
-    return {**values, "frankgateway": kept}
+    dropped = dict.fromkeys(set(cast("Doc", ours)) - set(cast("Doc", known)))
+    return {**values, "frankgateway": {**cast("Doc", ours), **dropped}}
 
 
 def _merged_env(own: list[Doc], default: object) -> Doc:

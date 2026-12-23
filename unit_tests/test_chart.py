@@ -87,11 +87,11 @@ def test_with_podiumd_env_leaves_apps_without_our_list():
     assert chart.with_podiumd_env({"openklant": {"enabled": True}}, defaults) == {"openklant": {"enabled": True}}
 
 
-def test_with_podiumd_frankgateway_drops_keys_podiumd_lacks():
+def test_with_podiumd_frankgateway_nulls_keys_podiumd_lacks():
     ours = {"frankgateway": {"enabled": True, "etcd": {"replicas": 1}, "admin": {"adminKey": "a"}}, "other": 1}
     defaults = {"frankgateway": {"enabled": False, "admin": {"adminKey": ""}}}
     assert chart.with_podiumd_frankgateway(ours, defaults) == {
-        "frankgateway": {"enabled": True, "admin": {"adminKey": "a"}},
+        "frankgateway": {"enabled": True, "etcd": None, "admin": {"adminKey": "a"}},
         "other": 1,
     }
     assert chart.with_podiumd_frankgateway(ours, {}) == ours
