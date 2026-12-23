@@ -11872,3 +11872,5 @@ own changes; one-off `updateExistingVersions` in D2: version 2 equals 3cf6faee's
   reference, D3 restored 0 (configuration 1 kept it).
 - E10: both gateway pods Ready, tests/test_frankgateway, test_waf_mtls and test_bag_mock pass; deleted PVC
   `data-frankgateway-etcd-0` and the seed ConfigMaps (no seed Jobs were left).
+- Then a fresh install of 3cf6faee (revisions 1-2, 999 s, 1037 s with the reset; c95a4e19's took 1259 s):
+  `helm install podiumd` 514 s, the second pass 208 s. No etcd, no seed objects; the gateway tests pass.
