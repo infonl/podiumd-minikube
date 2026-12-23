@@ -326,6 +326,18 @@ def test_hold_zac_leaves_an_existing_or_missing_zac_alone(fake_run: FakeRun):
     assert (deploy.hold_zac(render), zac["spec"]["replicas"]) == ([], 1)
 
 
+def test_hold_zac_holds_a_new_zac_for_podiumds_revision_named_job(fake_run: FakeRun):
+    zac = {**_doc("Deployment", "zac"), "spec": {"replicas": 1}}
+    render = manifests.Render(docs=[zac, _doc("Job", "openzaak-config-3")], large_configmaps=[])
+    fake_run.on("kubectl", "get", "deployment/zac", returncode=1)
+    assert deploy.hold_zac(render) == [1]
+
+
+def test_zac_jobs_match_names_with_a_suffix():
+    names = ["openzaak-config-3", "create-required-catalogi-job-0123456789", "openzaak-configure", "objecten-config"]
+    assert deploy.zac_jobs(names) == ["openzaak-config-3", "create-required-catalogi-job-0123456789"]
+
+
 def test_deploy_needs_the_local_ca(called: list[str]):
     pki.CA_CERT.unlink()
     with pytest.raises(process.UserError, match=r"^no local CA"):

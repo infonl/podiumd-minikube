@@ -507,20 +507,16 @@ def speed_up_keycloak_start(docs: list[Doc]) -> None:
 
 ZAC_SOLR_INIT = "init-solr-zac-core"
 KC_CONFIG_CLI = "kc-config-cli"
-# The ENTRYPOINT of a retried container's image, which sets no command (crictl inspecti).
-# podiumd<4.10.1: only the realm imports need it.
+# The ENTRYPOINT of a retried container's image, which sets no command (crictl inspecti); podiumd<4.10.1.
 IMAGE_ENTRYPOINTS = {KC_CONFIG_CLI: ["/bin/sh", "-c", "exec java $JAVA_OPTS -jar /app/keycloak-config-cli.jar"]}
 KEYCLOAK_ADMIN_USER = "ensure-podiumd-admin-user"
 OPEN_INWONER_SEARCH_INDEX = "openinwoner-search-index"
-# (kind, name, container) that fails while a dependency starts, and the Job or kubelet
-# back-off retried it up to 5 minutes later. ZAC's init container: Solr still starting.
-# Keycloak's admin user: its SQL needs the realm table Keycloak creates on its first start.
-# Open Inwoner's index rebuild: its Elasticsearch still starting. The catalogus and
-# objecttypen Jobs: Open Zaak and Objecttypen still being configured (known issue podiumd-chart-31);
-# ZAC waits for the first.
+# (kind, name, container) that fails while a dependency starts, and the Job or kubelet back-off retried it
+# up to 5 minutes later. ZAC's init container: Solr still starting. Keycloak's admin user: its SQL needs the
+# realm table Keycloak creates on its first start. Open Inwoner's index rebuild: Elasticsearch still starting.
+# Catalogus and objecttypen Jobs: Open Zaak and Objecttypen still being configured (podiumd-chart-31).
 # OpenBao's schema and config, Open VTB's and Open Beheer's config: Postgres or OpenBao still starting.
-# The realm imports and PABC's groups Job: they race each other on a fresh install (401, 409 on a PABC
-# role; known issue podiumd-chart-31). A name matches with or without its hash suffix.
+# Realm imports and PABC's groups Job race on a fresh install (401, 409 on a PABC role; podiumd-chart-31).
 # podiumd<4.10.1: podiumd.retryCommand wraps the entries marked so since.
 RETRIED_CONTAINERS = {
     ("Job", "import-podiumd-realm-job", KC_CONFIG_CLI),  # podiumd<4.10.1
@@ -537,14 +533,18 @@ RETRIED_CONTAINERS = {
     ("Job", "create-required-objecttypen-job", "create-required-objecttypen"),  # podiumd<4.10.1
 }
 RETRY_ATTEMPTS = 150
-# The script of `sh -c SCRIPT`.
-SCRIPT_ARG = 2
+SCRIPT_ARG = 2  # The script of `sh -c SCRIPT`.
+
+
+def is_named(name: str, base: str) -> bool:
+    """Whether name is base, or base plus a hash or revision suffix."""
+    return name == base or name.startswith(f"{base}-")
 
 
 def _is_retried(kind: str, name: str, container: str) -> bool:
-    """Whether RETRIED_CONTAINERS has the container, its workload named name or name plus a hash suffix."""
+    """Whether RETRIED_CONTAINERS has the container in a workload named base (is_named)."""
     return any(
-        (kind, container) == (retried_kind, retried_container) and (name == base or name.startswith(f"{base}-"))
+        (kind, container) == (retried_kind, retried_container) and is_named(name, base)
         for retried_kind, base, retried_container in RETRIED_CONTAINERS
     )
 

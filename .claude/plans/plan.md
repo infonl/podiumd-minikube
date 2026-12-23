@@ -11831,3 +11831,24 @@ guide's manual steps.
   reused its root token after that restart; cause unproven, reported via podiumd-tests. A rerun of the Job
   wrote the key; a copy of a Helm Job lacks Helm's ownership annotations, so delete it before the next
   upgrade. Revision 4 (454 s) then passed.
+
+## Retest of #854 and #880: 4.10.5 to combined 4.11.0 c95a4e19 (2026-12-23)
+
+Guide 4.10.5-to-4.11.0. Fresh published 4.10.5 (revisions 1-2, 1523 s), then A1 (nothing: NGF runs with
+`--snippets`), C2 (no own changes; `updateExistingVersions` as a one-off `--set` in the D2 deploy: version 2
+equals the 4.11 chart's schema), C8 (skipped, the abonnement exists), D1-D3 and E8.
+
+- #854: frankgateway-etcd-auth ran through by itself (turned authentication on, moved the peer URL to TLS,
+  restarted etcd-0, 2.5 minutes); no manual rerun.
+- #880: the seeds are plain Jobs `frankgateway-<class>-seed-3`, done 4 minutes into `helm upgrade`; the 4.10
+  ConfigMaps `frankgateway-<class>-seed` deleted with the guide's command.
+- `helm upgrade podiumd` took 648 s, its last 7 minutes the sub-chart `<app>-config` post-upgrade hooks one
+  after another: values.yaml sets `<app>.configuration.job.enabled: true` (podiumd-chart-50; podiumd 4.11's
+  default is false, ExternalsPodiumD sets none). To remove; the deploy's ZAC hold matches `openzaak-config` by
+  its exact name, and the plain Job is `openzaak-config-<revision>`.
+- The Keycloak operator's keycloak-update-job pod ran past its deadline: pulling keycloak 26.8.4 waited 3m51s
+  on the busy node. The operator rolled keycloak-0 anyway. A minikube timing issue, not one of the estates.
+- Retest 2, a fresh install of c95a4e19 (revisions 1-2, 1259 s): etcd-auth found TLS peer URLs from the
+  start and turned authentication on without a restart; the seeds completed 2 minutes into `helm install`
+  (the outway seed retried twice on 503 while the outway started). The install's last 8 minutes were the
+  same sub-chart hooks.

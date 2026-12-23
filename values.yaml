@@ -633,8 +633,6 @@ podiumd:
       e2eTestZaaktype:
         create: true
     configuration:
-      job:
-        enabled: true
       # No PKCE: mozilla-django-oidc-db, in every Django app here, cannot send
       # a code_challenge, so a client requiring it fails every login
       # (tests/test_keycloak_realm.py guards this).
@@ -934,8 +932,6 @@ podiumd:
       oidcUrl: https://openklant.local
       secrets:
         keycloak_client_secret: keycloakOpenklantClientSecret
-      job:
-        enabled: true
       # Open Klant's notifications to Open Notificaties, as podiumd-infra
       # (kees00): service notificaties-api, Open Zaak's client "zaak".
       # ExternalsPodiumD has none yet; included so the tests cover it.
@@ -1133,8 +1129,6 @@ podiumd:
       enabled: true
       secrets:
         keycloak_client_secret: keycloakOpeninwonerClientSecret
-      job:
-        enabled: true
       oidcUrl: https://openinwoner.local
       data: |-
         oidc_db_config_enable: true
@@ -1462,10 +1456,6 @@ podiumd:
       secrets:
         keycloak_client_secret: keycloakObjectenClientSecret
         create_required_objecttypen_token: objectenRequiredObjecttypenToken
-      job:
-        # The productaanvraag flow's Objects API side: Objecttypen and Open Notificaties
-        # services, the productaanvraag objecttype, and ZAC's and Open Formulieren's tokens.
-        enabled: true
       # The image creates this user at start (OBJECTS_SUPERUSER_*).
       superuser:
         username: admin
@@ -1774,11 +1764,6 @@ podiumd:
       enabled: true
       secrets:
         keycloak_client_secret: keycloakObjecttypenClientSecret
-      job:
-        # Only creates the tokens below: Objecttypen's setup_configuration has
-        # no step for objecttypes; create_required_objecttypen_job creates them,
-        # published.
-        enabled: true
       # The Deployment reads these through envFrom even with job.enabled false.
       superuser:
         username: admin
@@ -1948,9 +1933,6 @@ podiumd:
       oidcUrl: https://opennotificaties.local
       secrets:
         keycloak_client_secret: keycloakOpennotificatiesClientSecret
-      job:
-        # The objecten kanaal and ZAC's abonnement, so a submitted form creates a zaak.
-        enabled: true
       superuser:
         # Matches compose's OPENNOTIFICATIES_SUPERUSER_USERNAME/_EMAIL and
         # DJANGO_SUPERUSER_PASSWORD exactly.
@@ -2232,8 +2214,6 @@ podiumd:
       oidcUrl: https://openarchiefbeheer-ui.local
       secrets:
         keycloak_client_secret: keycloakOpenarchiefbeheerClientSecret
-      job:
-        enabled: true
       # Services as ExternalsPodiumD, with client "openarchiefbeheer".
       data: |-
         zgw_consumers_config_enable: true
@@ -2454,9 +2434,6 @@ podiumd:
       oidcUrl: https://openformulieren-nginx.local
       secrets:
         keycloak_client_secret: keycloakOpenformulierenClientSecret
-      job:
-        # Services and API groups of the productaanvraag flow.
-        enabled: true
       # The chart creates no superuser; templates/openformulieren/create-superuser-job.yaml does.
       superuser:
         username: admin

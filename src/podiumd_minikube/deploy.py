@@ -424,8 +424,13 @@ ZAC = manifests.ZAC_DEPLOYMENT
 # Known issues zac-8 and podiumd-chart-30 (fix: an init container); remove hold_zac and restart_zac with it.
 BOOT_FAILED = "WFLYCTL0080"
 # Jobs that create what ZAC's boot reads: its Open Zaak authorisations and the ALG catalogus;
-# a start or restart before they completed fails.
+# a start or restart before they completed fails. A name matches with a revision suffix (manifests.is_named).
 ZAC_JOBS = ("openzaak-config", "create-required-catalogi-job")
+
+
+def zac_jobs(names: list[str]) -> list[str]:
+    """Return the ZAC_JOBS among names."""
+    return [name for name in names if any(manifests.is_named(name, base) for base in ZAC_JOBS)]
 
 
 def has_zac_boot_failed() -> bool:
@@ -447,7 +452,7 @@ def hold_zac(render: manifests.Render) -> list[int]:
     Its first boot would fail before ZAC_JOBS completed; the post-renderer's --hold-zac installs it
     at 0 and _wait_ready scales it up after them.
     """
-    if not set(ZAC_JOBS) & set(render.jobs) or kube.is_present(f"deployment/{ZAC}"):
+    if not zac_jobs(render.jobs) or kube.is_present(f"deployment/{ZAC}"):
         return []
     zac = render.named("Deployment", ZAC)
     return [] if zac is None else [zac["spec"].get("replicas", 1)]
@@ -500,7 +505,7 @@ class Rollout:
     def settled(self) -> tuple[list[str]] | None:
         """(failed Jobs,) once nothing runs or waits; starts a held ZAC and restarts a failed ZAC boot once."""
         running, failed = self.job_state()
-        prepared = not set(ZAC_JOBS) & set(running)
+        prepared = not zac_jobs(running)
         if self.held and prepared:
             print("ZAC's Jobs have finished; starting ZAC.")
             kube.kubectl_shown("scale", f"deployment/{ZAC}", f"--replicas={self.held.pop()}", "-n", NAMESPACE)
