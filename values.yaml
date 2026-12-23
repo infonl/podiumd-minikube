@@ -503,9 +503,7 @@ podiumd:
       apiKey:
         value: unused-key
         header: x-api-key
-      # podiumd 4.11 refuses INFO with protocollering until ZAC 5.14 (its upgrade guide, B2).
       # A test OIN replaces the estates'; the BRP mock ignores the headers.
-      logLevel: "WARNING"
       protocollering:
         enabled: true
         systemUser: "SystemUser"

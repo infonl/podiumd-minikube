@@ -195,6 +195,19 @@ def with_podiumd_env(values: Doc, defaults: Doc) -> Doc:
     return result
 
 
+def with_podiumd_frankgateway(values: Doc, defaults: Doc) -> Doc:
+    """Return values without the frankgateway keys that podiumd's values lack.
+
+    podiumd<4.11: 4.10 needs admin keys and runs etcd; 4.11's render fails while admin, dashboard or etcd is set.
+    """
+    ours = values.get("frankgateway")
+    known = defaults.get("frankgateway")
+    if not isinstance(ours, dict) or not isinstance(known, dict):
+        return values
+    kept = {key: setting for key, setting in cast("Doc", ours).items() if key in known}
+    return {**values, "frankgateway": kept}
+
+
 def _merged_env(own: list[Doc], default: object) -> Doc:
     """Return the env values that give the app podiumd's entries of default and own."""
     template = _env_value(default)

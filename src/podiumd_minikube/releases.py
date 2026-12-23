@@ -125,9 +125,10 @@ def releases(helm_args: list[str]) -> list[Release]:
 
 
 def podiumd_values() -> Doc:
-    """Return values.yaml's podiumd section with podiumd's own extraEnvVars entries (chart.with_podiumd_env)."""
+    """Return values.yaml's podiumd section fitted to podiumd's values (chart.with_podiumd_env, *_frankgateway)."""
     values = parse_yaml(VALUES_YAML.read_text(encoding="utf-8")) or {}
-    return chart.with_podiumd_env(values[PODIUMD], chart.podiumd_defaults())
+    defaults = chart.podiumd_defaults()
+    return chart.with_podiumd_frankgateway(chart.with_podiumd_env(values[PODIUMD], defaults), defaults)
 
 
 def umbrella_template(*args: str) -> str:
