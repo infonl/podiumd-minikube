@@ -11808,3 +11808,26 @@ second pass with KISS's website, rev 2; 1277 s), then an upgrade to verify/combi
 - A re-run of the realm imports against Keycloak 26.8.4: the Jobs are gone after their TTL, so copies
   come from `helm get manifest`; keycloak-config-cli skips an unchanged realm by its checksum (1.5 s),
   so a full import needs `IMPORT_CACHE_ENABLED=false` (2.8 and 5.7 s, no errors).
+
+## helm-charts combined 4.11.0 74b76d36 on minikube (2026-12-23)
+
+podiumd-tests' 4.11 round (kees00 out): reset-namespace and a fresh published 4.10.4 with `--full` (revisions 1-2,
+1265 s, 10:33-10:56 CET), their baseline, then an upgrade to verify/combined-4.11.0-open-prs 74b76d36 with the
+guide's manual steps.
+
+- 74b76d36's podiumd makes each Maykin app's `extraEnvVars` its template `podiumd.appExtraEnv`, which merges
+  `podiumdEnvVars` with the environment's `extraEnvVarsAppend`; validations.yaml fails the render on an own list.
+  `chart.with_podiumd_env` now moves our list to `extraEnvVarsAppend` and sets `extraEnvVars` to podiumd's
+  template: Helm merges our chart's values.yaml under the override, so leaving the key out keeps our list.
+  The plain-list merge stays for podiumd<4.11. On the pods: PYTHONPYCACHEPREFIX, REDIS_PASSWORD and
+  UWSGI_HOOK_MASTER_START on all five apps.
+- A1: nothing to do, the CRDs of redis-operator 0.28.1 (2026-12-22) have the field. C8: skipped, the
+  abonnement exists (`openinwoner`). D1: Job 01 backed up 1 NIET_ONTVANKELIJK reference and removed 26 that
+  Open Zaak does not know. D3: Job 02 restored 0: configuration 1 already held the backed-up omschrijving.
+- Revision 3 failed after 15 minutes: the post-upgrade hook frankgateway-inway-seed got 503 from the old
+  inway, and the new gateway pods waited in wait-for-etcd for `/podiumd/etcd-ready`, which etcd did not hold
+  although frankgateway-etcd-auth had completed (its log gone after its 600 s TTL). etcd logged one "invalid
+  auth token" 13 s after the restart the Job's own StatefulSet patch caused, then nothing. Likely the Job
+  reused its root token after that restart; cause unproven, reported via podiumd-tests. A rerun of the Job
+  wrote the key; a copy of a Helm Job lacks Helm's ownership annotations, so delete it before the next
+  upgrade. Revision 4 (454 s) then passed.

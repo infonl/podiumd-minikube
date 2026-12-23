@@ -73,6 +73,15 @@ def test_with_podiumd_env_puts_podiumds_entries_first_and_ours_win():
     assert values["other"] == 1
 
 
+def test_with_podiumd_env_moves_ours_to_append_where_podiumd_merges():
+    ours = {"openzaak": {"enabled": True, "extraEnvVars": [{"name": "A", "value": "ours"}]}}
+    template = '{{ include "podiumd.appExtraEnv" . }}'
+    defaults = {"openzaak": {"extraEnvVars": template}}
+    assert chart.with_podiumd_env(ours, defaults) == {
+        "openzaak": {"enabled": True, "extraEnvVars": template, "extraEnvVarsAppend": [{"name": "A", "value": "ours"}]}
+    }
+
+
 def test_with_podiumd_env_leaves_apps_without_our_list():
     defaults = {"openklant": {"extraEnvVars": [{"name": "B", "value": "b"}]}}
     assert chart.with_podiumd_env({"openklant": {"enabled": True}}, defaults) == {"openklant": {"enabled": True}}
