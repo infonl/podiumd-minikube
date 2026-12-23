@@ -11852,3 +11852,23 @@ equals the 4.11 chart's schema), C8 (skipped, the abonnement exists), D1-D3 and 
   start and turned authentication on without a restart; the seeds completed 2 minutes into `helm install`
   (the outway seed retried twice on 503 while the outway started). The install's last 8 minutes were the
   same sub-chart hooks.
+
+## #884 round: 4.10.5 to combined 4.11.0 3cf6faee (2026-12-23)
+
+Combined 4.11.0 3cf6faee carries #884 (Frank!Gateway without etcd, Admin API, seed Job and dashboard; #854,
+#880 and #798 out). Fresh published 4.10.5 (revisions 1-2, 1256 s with the reset), then A1 (nothing), C2 (no
+own changes; one-off `updateExistingVersions` in D2: version 2 equals 3cf6faee's schema), C10, D1-D3, E10.
+
+- #884's validation fails while `frankgateway` sets `etcd`, `admin` or `dashboard`; 4.10 needs the admin
+  keys. `chart.with_podiumd_frankgateway` nulls the frankgateway keys podiumd's values lack. Null, not left
+  out: the umbrella render takes this chart's values.yaml as defaults, so the first D2 failed at render.
+- The combined guide's B2 now refuses `zac.brpApi.logLevel` other than "OFF" with protocollering on; ours was
+  "WARNING" (as kees00's). Now podiumd's default "OFF", the same in 4.10.5.
+- C10: etcd's routes equal the seed ConfigMaps. The guide's snippet always shows a `< ` line (etcdctl lists
+  the directory key `/frankgateway-<class>/routes/` too) and fails in jq for a class without a seed
+  ConfigMap; reported via podiumd-tests.
+- D2 (revision 3): 498 s, `helm upgrade podiumd` 359 s; the c95a4e19 upgrade took 732 s. The difference is
+  the plain `<app>-config-<revision>` Jobs (a455559) instead of sequential sub-chart hooks. D1 backed up 1
+  reference, D3 restored 0 (configuration 1 kept it).
+- E10: both gateway pods Ready, tests/test_frankgateway, test_waf_mtls and test_bag_mock pass; deleted PVC
+  `data-frankgateway-etcd-0` and the seed ConfigMaps (no seed Jobs were left).
