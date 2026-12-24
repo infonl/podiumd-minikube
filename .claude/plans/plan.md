@@ -11874,3 +11874,19 @@ own changes; one-off `updateExistingVersions` in D2: version 2 equals 3cf6faee's
   `data-frankgateway-etcd-0` and the seed ConfigMaps (no seed Jobs were left).
 - Then a fresh install of 3cf6faee (revisions 1-2, 999 s, 1037 s with the reset; c95a4e19's took 1259 s):
   `helm install podiumd` 514 s, the second pass 208 s. No etcd, no seed objects; the gateway tests pass.
+
+## Kibana on again; monitoring-logging 1.0.19 (2026-12-24)
+
+podiumd-tests asked for this on behalf of the integration team: minikube runs every PodiumD component.
+b3aaf64 turned Kibana off because no test used it. That reason is gone: podiumd-tests'
+`test_kibana_is_available` skips without Service `kiss-kb-http`, and known issue kiss-9 needs a running
+Kibana. ExternalsPodiumD and podiumd-infra both run Kibana (chart default `eck-kibana.enabled: true`).
+`values.yaml` now leaves it at the chart default, with the chart's 2Gi request and limit.
+
+- Deploy `--full`, podiumd revision 3 (combined 4.11.0 3cf6faee). Kibana `kiss` was green on 8.19.27
+  3 minutes after the upgrade started.
+- monitoring-logging revision 3 = helm-charts `feature/monitoring-logging-1.0.19` eb77f09b
+  (`.chart-sources/monitoring-logging-eb77f09b`; #822 #828 #829 #758 and the NGF dashboard). `helm upgrade`
+  68 s. Grafana no longer logs the missing `frankgateway-alerts` file.
+- Still to do: Kibana's footprint (idle, after a login and a Discover query, startup time) and capacity
+  settings, before and after.

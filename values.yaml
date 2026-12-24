@@ -238,10 +238,6 @@ podiumd:
       enabled: false
     eck-package-registry:
       enabled: false
-    # Laptop budget: Kibana is an admin UI no test uses; enable with
-    # --set podiumd.kiss-eck.eck-kibana.enabled=true (ExternalsPodiumD runs it).
-    eck-kibana:
-      enabled: false
     eck-elasticsearch:
       nodeSets:
         - name: default
