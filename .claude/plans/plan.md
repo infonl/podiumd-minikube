@@ -11890,3 +11890,40 @@ Kibana. ExternalsPodiumD and podiumd-infra both run Kibana (chart default `eck-k
   68 s. Grafana no longer logs the missing `frankgateway-alerts` file.
 - Still to do: Kibana's footprint (idle, after a login and a Discover query, startup time) and capacity
   settings, before and after.
+
+### Kibana footprint trials
+
+Each trial on a fresh pod (the live Kibana resource patched): start, 240 s, then a login, the Discover
+page with its 187 bundles (15 MiB), and 5 Discover searches over the logs sample data (500 hits and a
+histogram each), then 3 minutes idle. Working set without inactive file cache.
+
+| Trial | Startup | Before load | Peak | Idle after | Idle CPU | Heap used / limit |
+|---|---|---|---|---|---|---|
+| A chart default (2Gi) | 36 s | 661 MiB | 696 | 716 | 12 ms/s | 420 / 1120 MiB |
+| B `--max-old-space-size=768` | 43 s | 631 | 663 | 684 | 11 | 413 / 864 |
+| C 640 | 38 s | 629 | 680 | 689 | 13 | 412 / 736 |
+| D 640, telemetry and newsfeed off | 49 s | 624 | 668 | 683 | 10 | 433 / 736 |
+
+The live heap is about 420 MiB of plugin state, so a cap cannot go much lower. B saves about 30 MiB;
+C and D add nothing beyond the noise. Applied: B, plus a 768Mi request (chart 2Gi; the request
+reserves scheduling room on the node, which it does not use). Telemetry and newsfeed stay as the
+estates have them. Turning off plugins (Kibana 8.19 has an `enabled` flag on about 70) would drop
+functionality, so not done. Startup varies between 36 and 49 s and does not follow the setting.
+Proposal for helm-charts (via podiumd-tests): the chart's 2Gi request is about three times what
+Kibana uses at idle.
+
+## ZaakBrug on podiumd 4.11 (helm-charts #851, combined 1966c9af)
+
+#851 (fafd2084) makes ZaakBrug's console loginless and unexposed. The render fails on
+`zaakbrug.ingress.enabled` and on a Frank!Gateway route to ZaakBrug with `*` in a path. NetworkPolicy
+`podiumd-zaakbrug` lets only frankgateway pods reach port 8080. Neither reference has a Frank!Gateway
+route to ZaakBrug yet: podiumd-infra main and its 4.11 branches, and ExternalsPodiumD, still use a
+console host with OAUTH2. The user chose the inway.
+
+- `templates/zaakbrug/ingress.yaml` is gone, and with it HTTPRoute hr-zaakbrug and zaakbrug.local.
+  Our own Ingress template would have passed the chart's check; the NetworkPolicy would have blocked it.
+- Console SSO `environmentVariables` removed; Keycloak client zaakbrug `enabled: false`.
+- Inway route `zaakbrug-soap`: the 7 translate endpoints (v1 3, v2 4) under `/services/`, where
+  Frank serves its WebServiceListeners (`/services/translate/...` answered 405 to a GET,
+  `/translate/...` 404). The consumer auth is the same as /echo/* (`partner-a`). The proxy/,
+  replicate/ and routing/ endpoints are not routed.

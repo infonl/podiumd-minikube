@@ -178,10 +178,9 @@ podiumd:
         # No Datamigratie here.
         datamigratie:
           enabled: false
-        # Rendered only with podiumd.zaakbrug.enabled.
+        # ZaakBrug's console has no login (podiumd 4.11, zaakbrug-deploy.md).
         zaakbrug:
-          secret: keycloakZaakbrugClientSecret
-          oidcUrl: https://zaakbrug.local
+          enabled: false
   # --- Redis: podiumd's redis-operator, as both reference environments ---
   redis-operator:
     enabled: true
@@ -238,6 +237,23 @@ podiumd:
       enabled: false
     eck-package-registry:
       enabled: false
+    # Laptop budget: live heap about 420 MiB; the 768 MiB cap (V8 picks 1120 from the
+    # 2Gi limit) saves about 30 MiB, 640 nothing more. Request from the measured 720 MiB.
+    eck-kibana:
+      podTemplate:
+        spec:
+          containers:
+            - name: kibana
+              env:
+                - name: NODE_OPTIONS
+                  value: --max-old-space-size=768
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 768Mi
+                limits:
+                  cpu: 1000m
+                  memory: 2Gi
     eck-elasticsearch:
       nodeSets:
         - name: default
@@ -335,7 +351,9 @@ podiumd:
       limits:
         memory: 128Mi
   # --- zaakbrug (profile: zaakbrug), as podiumd-infra jimme00 and the chart's
-  # zaakbrug-deploy.md; dtap stage as kees00. Laptop budget: heap 640M, C1 only
+  # zaakbrug-deploy.md; dtap stage as kees00. No Ingress and no console login,
+  # as podiumd 4.11 requires: callers use the inway's route zaakbrug-soap, the
+  # console `kubectl port-forward svc/zaakbrug 8080:80`. Laptop budget: heap 640M, C1 only
   # (chart Xms=Xmx=4G, 5Gi/6Gi; ontw idles at 3388 MiB).
   zaakbrug:
     enabled: false
@@ -364,20 +382,6 @@ podiumd:
       zakenApi:
         jwt:
           password: zaakbrugSecret
-      # Console SSO; Frank binds only these dotted keys.
-      environmentVariables:
-        application.security.console.authentication.type: OAUTH2
-        application.security.console.authentication.provider: custom
-        application.security.console.authentication.clientId: zaakbrug
-        application.security.console.authentication.clientSecret: keycloakZaakbrugClientSecret
-        application.security.console.authentication.issuerUri: https://keycloak.local/realms/podiumd
-        application.security.console.authentication.authorizationUri: https://keycloak.local/realms/podiumd/protocol/openid-connect/auth
-        application.security.console.authentication.tokenUri: https://keycloak.local/realms/podiumd/protocol/openid-connect/token
-        application.security.console.authentication.userInfoUri: https://keycloak.local/realms/podiumd/protocol/openid-connect/userinfo
-        application.security.console.authentication.jwkSetUri: https://keycloak.local/realms/podiumd/protocol/openid-connect/certs
-        application.security.console.authentication.userNameAttributeName: preferred_username
-        application.security.console.authentication.scopes: openid,profile,email,roles
-        application.security.console.authentication.authoritiesClaimName: roles
     connections:
       create: true
       jdbc:
@@ -3092,6 +3096,28 @@ podiumd:
               scheme: http
               pass_host: pass
               nodes: { "fg-echo.podiumd.svc.cluster.local:8080": 1 }
+          # ZaakBrug's StUF-ZDS endpoints, exact paths only (podiumd 4.11 fails the render
+          # on *); the consumer as /echo/*. Without the zaakbrug profile it answers 502.
+          zaakbrug-soap:
+            uris:
+              - /services/translate/generic/zds/BeantwoordVraag
+              - /services/translate/generic/zds/OntvangAsynchroon
+              - /services/translate/generic/zds/VrijBericht
+              - /services/translate/generic/zds/v2/BeantwoordVraag
+              - /services/translate/generic/zds/v2/OntvangAsynchroonMutatie
+              - /services/translate/generic/zds/v2/OntvangAsynchroonOverdragen
+              - /services/translate/generic/zds/v2/VrijBericht
+            labels: { managed-by: iac }
+            plugins:
+              serverless-pre-function:
+                phase: access
+                functions:
+                  - 'local consumer_auth = require("openbao-consumer-auth") return consumer_auth({ path = "frankgateway/consumers", allow = { "partner-a" } })'
+            upstream:
+              type: roundrobin
+              scheme: http
+              pass_host: pass
+              nodes: { "zaakbrug.podiumd.svc.cluster.local:80": 1 }
       internal:
         enabled: false
       outway:
