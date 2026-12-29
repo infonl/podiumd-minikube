@@ -18,8 +18,19 @@ def test_wanted_only_with_open_inwoner_and_the_other_app():
     assert not openinwoner.is_wanted(_render("opennotificaties"), "opennotificaties")
 
 
+def test_is_subscribed_by_chart_only_with_the_zaken_webhook_job():
+    job = {"kind": "Job", "metadata": {"name": f"{openinwoner.ZAKEN_WEBHOOK_JOB}0a1b2c3d"}}
+    assert openinwoner.is_subscribed_by_chart(manifests.Render(docs=[job], large_configmaps=[]))
+    assert not openinwoner.is_subscribed_by_chart(_render(openinwoner.ZAKEN_WEBHOOK_JOB))
+
+
+def test_wiring_without_subscribe_only_selects_the_service(fake_run: FakeRun):
+    openinwoner.wire_notifications(subscribe=False)
+    assert fake_run.stdins == [openinwoner.NOTIFICATIONS_SERVICE]
+
+
 def test_wiring_sends_the_script_and_secret_on_stdin(fake_run: FakeRun):
-    openinwoner.wire_notifications()
+    openinwoner.wire_notifications(subscribe=True)
     (shell,) = fake_run.ran("kubectl", "exec", "-i", "deploy/openinwoner")
     assert openinwoner.SETTINGS["SECRET"] not in " ".join(shell)
     (script,) = fake_run.stdins

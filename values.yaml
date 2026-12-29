@@ -1118,6 +1118,10 @@ podiumd:
       replicaCount: 1
     tags:
       redis: false
+    # Open Inwoner's Notificaties service as ExternalsPodiumD names it (chart
+    # default notifications-api).
+    zakenWebhookJob:
+      serviceIdentifier: notificaties-api
     # Job openinwoner-configure-kvk writes KvKConfig, as podiumd-infra kees00.
     # The FQDN: Django's URLValidator rejects a host without a dot. The Job
     # bypasses manifests.route_outbound, so KvK skips the Frank!Gateway outway.

@@ -368,7 +368,7 @@ def _after_upgrades(command: str, found: list[releases.Release], render: manifes
         _wait_ready(live, upgraded.held)
     if openinwoner.is_wanted(render, "opennotificaties"):
         with timed("Open Inwoner and Open Notificaties"):
-            openinwoner.wire_notifications()
+            openinwoner.wire_notifications(subscribe=not openinwoner.is_subscribed_by_chart(render))
     if openinwoner.is_wanted(render, "openformulieren"):
         with timed("Open Inwoner and Open Formulieren"):
             openinwoner.link_open_formulieren()

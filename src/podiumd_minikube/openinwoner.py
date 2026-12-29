@@ -1,8 +1,8 @@
 """Open Inwoner's wiring to Open Notificaties and Open Formulieren that its setup configuration has no step for.
 
-The abonnement on kanaal zaken, as podiumd-infra's seed.openinwoner_notifications: no chart creates it, podiumd-infra
-seeds it after each deploy (infra.yaml seedOpenInwonerNotifications) through a Subscription in Open Inwoner that
-registers itself. The Notificaties service of NotificationsConfig, which ExternalsPodiumD test-dimp's admin selects.
+podiumd<4.11: the abonnement on kanaal zaken, as podiumd-infra's seed.openinwoner_notifications, through a
+Subscription in Open Inwoner that registers itself; podiumd 4.11's Job openinwoner-configure-zaken-webhook does it.
+The Notificaties service of NotificationsConfig, which ExternalsPodiumD test-dimp's admin selects.
 """
 
 import json
@@ -57,6 +57,8 @@ notifications = NotificationsConfig.get_solo()
 notifications.notifications_api_service = Service.objects.get(slug="notificaties-api")
 notifications.save()
 """
+# Two managers of one callback URL undo each other: podiumd's Job deletes an abonnement no Subscription refers to.
+ZAKEN_WEBHOOK_JOB = "openinwoner-configure-zaken-webhook-"
 # podiumd-infra's client id; the secret is local (podiumd-infra: Key Vault, at most 50 characters).
 SETTINGS = {
     "CALLBACK_URL": "https://openinwoner.local/api/openzaak/notifications/webhook/zaken",
@@ -94,16 +96,23 @@ def is_wanted(render: manifests.Render, other: str) -> bool:
     return all(render.named("Deployment", name) for name in ("openinwoner", other))
 
 
+def is_subscribed_by_chart(render: manifests.Render) -> bool:
+    """Whether render has podiumd's Job that subscribes Open Inwoner to kanaal zaken."""
+    jobs = (manifests.name_of(doc) for doc in render.docs if doc.get("kind") == "Job")
+    return any(name.startswith(ZAKEN_WEBHOOK_JOB) for name in jobs)
+
+
 def _shell(app: str, script: str) -> None:
     """Run script in app's Django shell; it reaches the pod on stdin, so no secret is in argv."""
     shell = ["python", "src/manage.py", "shell"]
     kube.kubectl_shown("exec", "-i", f"deploy/{app}", "-c", app, "-n", NAMESPACE, "--", *shell, stdin=script)
 
 
-def wire_notifications() -> None:
-    """Select Open Inwoner's Notificaties service and subscribe it to kanaal zaken."""
-    print("\nWiring Open Inwoner to Open Notificaties (service, abonnement on kanaal zaken)...")
-    _shell("openinwoner", f"{NOTIFICATIONS_SERVICE}import os\nos.environ.update({json.dumps(SETTINGS)})\n{SUBSCRIBE}")
+def wire_notifications(*, subscribe: bool) -> None:
+    """Select Open Inwoner's Notificaties service and, with subscribe, subscribe it to kanaal zaken."""
+    print("\nWiring Open Inwoner to Open Notificaties...")
+    seed = f"import os\nos.environ.update({json.dumps(SETTINGS)})\n{SUBSCRIBE}" if subscribe else ""
+    _shell("openinwoner", NOTIFICATIONS_SERVICE + seed)
 
 
 def link_open_formulieren() -> None:

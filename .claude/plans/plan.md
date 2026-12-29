@@ -11927,3 +11927,27 @@ console host with OAUTH2. The user chose the inway.
   Frank serves its WebServiceListeners (`/services/translate/...` answered 405 to a GET,
   `/translate/...` 404). The consumer auth is the same as /echo/* (`partner-a`). The proxy/,
   replicate/ and routing/ endpoints are not routed.
+
+## #886, #890, #896 and #897 on minikube (2026-12-28/29)
+
+For podiumd-tests, combined 4.11.0 (`verify/combined-4.11.0-open-prs`):
+
+- #886 (Kibana requests 1Gi, V8 heap cap 768): upgrade to f4ebbdeb, rev 5. Our `values.yaml` request of
+  768Mi would hide the chart's 1Gi, so this deploy passed
+  `--set podiumd.kiss-eck.eck-kibana.podTemplate.spec.containers[0].resources.requests.memory=1Gi`.
+  Helm applies `--set` to the `--values` base, so a list index keeps the rest of the container entry.
+  deploy refuses `--set-json`. podiumd-tests' checks passed, with a peak of 835Mi of the 2Gi limit.
+- #890 (PABC waits with `reportportal/k8s-wait-for:2.1.7`): fresh 20bdde8f, which also brings ZAC chart 1.0.427
+  (ZAC 5.14.0, pulled into the chart source's `charts/`). On both revisions `pabc-wait-for-migrations` blocked until
+  Job `pabc-migrations-<rev>` completed. PABC was Ready about 45 s later, with 0 restarts.
+- #896 (Keycloak import Jobs wait for the operator SA): fresh cd8fa9f4. Init container `wait-for-operator-sa` retried
+  26 times, 10 s apart, until Keycloak answered, then both realm imports passed on their first run.
+- #897 (Job `openinwoner-configure-zaken-webhook-<hash>`, podiumd-chart-69): the chart Job now creates Open Inwoner's
+  abonnement on kanaal zaken. Its default `serviceIdentifier` is `notifications-api`. ExternalsPodiumD (dim1 ontw)
+  names Open Inwoner's nrc service `notificaties-api`, with client `notificaties`, as our values do. So
+  `values.yaml` sets `zakenWebhookJob.serviceIdentifier: notificaties-api`; with the default, ExternalsPodiumD's
+  values fail the render (reported to podiumd-tests for helm-charts). `openinwoner.wire_notifications` no longer
+  seeds podiumd-infra's abonnement when the render has the chart's Job: two managers of one callback URL undo each
+  other, because the Job deletes an abonnement that no Subscription refers to. On a fresh install the Job completed
+  on attempt 6. The first attempts found no service yet (`openinwoner-config` was still running), then got 403
+  "Client identifier bestaat niet" until `openzaak-config` had created applicatie `notificaties`.
