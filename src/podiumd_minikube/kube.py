@@ -1,5 +1,6 @@
 """kubectl access to this project's minikube cluster."""
 
+import base64
 import json
 
 from podiumd_minikube import polling
@@ -61,6 +62,18 @@ def crictl(*args: str) -> Doc:
 def get_json(*args: str) -> Doc:
     """Return the parsed `kubectl get <args> -o json`."""
     return json.loads(kubectl("get", *args, "-o", "json"))
+
+
+def secret_data(name: str, namespace: str = NAMESPACE) -> dict[str, str]:
+    """Return Secret name's data, decoded."""
+    data: dict[str, str] = get_json("secret", name, "-n", namespace).get("data") or {}
+    return {key: base64.b64decode(value).decode() for key, value in data.items()}
+
+
+def django_shell(app: str, script: str) -> None:
+    """Run script in Deployment app's Django shell; it reaches the pod on stdin, so no secret is in argv."""
+    shell = ["python", "src/manage.py", "shell"]
+    kubectl_shown("exec", "-i", f"deploy/{app}", "-c", app, "-n", NAMESPACE, "--", *shell, stdin=script)
 
 
 def reference(api_version: str, kind: str, name: str = "") -> str:

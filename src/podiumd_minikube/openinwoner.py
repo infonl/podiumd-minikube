@@ -9,7 +9,6 @@ import json
 
 from podiumd_minikube import kube
 from podiumd_minikube import manifests
-from podiumd_minikube.paths import NAMESPACE
 
 # podiumd-infra's OPENINWONER_NOTIFICATIONS (198fada): idempotent, and replaces an abonnement that differs.
 SUBSCRIBE = """\
@@ -102,21 +101,15 @@ def is_subscribed_by_chart(render: manifests.Render) -> bool:
     return any(name.startswith(ZAKEN_WEBHOOK_JOB) for name in jobs)
 
 
-def _shell(app: str, script: str) -> None:
-    """Run script in app's Django shell; it reaches the pod on stdin, so no secret is in argv."""
-    shell = ["python", "src/manage.py", "shell"]
-    kube.kubectl_shown("exec", "-i", f"deploy/{app}", "-c", app, "-n", NAMESPACE, "--", *shell, stdin=script)
-
-
 def wire_notifications(*, subscribe: bool) -> None:
     """Select Open Inwoner's Notificaties service and, with subscribe, subscribe it to kanaal zaken."""
     print("\nWiring Open Inwoner to Open Notificaties...")
     seed = f"import os\nos.environ.update({json.dumps(SETTINGS)})\n{SUBSCRIBE}" if subscribe else ""
-    _shell("openinwoner", NOTIFICATIONS_SERVICE + seed)
+    kube.django_shell("openinwoner", NOTIFICATIONS_SERVICE + seed)
 
 
 def link_open_formulieren() -> None:
     """Give Open Inwoner an Open Formulieren token that lists the forms."""
     print("\nLinking Open Inwoner to Open Formulieren...")
-    _shell("openformulieren", FORMS_READER)
-    _shell("openinwoner", FORMS_CLIENT)
+    kube.django_shell("openformulieren", FORMS_READER)
+    kube.django_shell("openinwoner", FORMS_CLIENT)

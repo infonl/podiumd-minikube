@@ -25,6 +25,7 @@ from podiumd_minikube import lock
 from podiumd_minikube import manifests
 from podiumd_minikube import memory
 from podiumd_minikube import objecten
+from podiumd_minikube import omc
 from podiumd_minikube import openbao
 from podiumd_minikube import openinwoner
 from podiumd_minikube import pki
@@ -366,14 +367,22 @@ def _after_upgrades(command: str, found: list[releases.Release], render: manifes
             openbao.activate(render)
     with timed("readiness wait"):
         _wait_ready(live, upgraded.held)
+    _seed(render)
+    # Every profile's images, as provision-cluster: a deploy without --full keeps the others' tags.
+    provision.remove_old_node_images(provision.chart_images())
+
+
+def _seed(render: manifests.Render) -> None:
+    """Make the wiring podiumd-infra seeds after the deploy, for the apps render runs."""
     if openinwoner.is_wanted(render, "opennotificaties"):
         with timed("Open Inwoner and Open Notificaties"):
             openinwoner.wire_notifications(subscribe=not openinwoner.is_subscribed_by_chart(render))
     if openinwoner.is_wanted(render, "openformulieren"):
         with timed("Open Inwoner and Open Formulieren"):
             openinwoner.link_open_formulieren()
-    # Every profile's images, as provision-cluster: a deploy without --full keeps the others' tags.
-    provision.remove_old_node_images(provision.chart_images())
+    if omc.is_wanted(render):
+        with timed("OMC's bericht CloudEvents"):
+            omc.seed_berichten()
 
 
 def _before_upgrades(renders: dict[str, manifests.Render], before: manifests.Render) -> None:

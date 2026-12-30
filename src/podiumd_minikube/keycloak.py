@@ -6,7 +6,6 @@ logins get no profile, email or roles (KISS: invalid_scope, ZAC: no roles).
 podiumd<4.10: the chart's keycloak-repair-client-scopes Job does this since.
 """
 
-import base64
 import json
 import shlex
 
@@ -33,8 +32,8 @@ _CONFIG = "/tmp/kcadm-podiumd-minikube.cfg"  # nosec B108  # noqa: S108 - inside
 
 def kcadm(*commands: list[str]) -> str:
     """Output of kcadm.sh commands in the Keycloak pod, logged in as the chart's bootstrap admin (read from stdin)."""
-    secret = kube.get_json("secret", ADMIN_SECRET, "-n", NAMESPACE)["data"]
-    decoded = [base64.b64decode(secret[key]).decode() for key in ("username", "password")]
+    secret = kube.secret_data(ADMIN_SECRET)
+    decoded = [secret[key] for key in ("username", "password")]
     credentials = "".join(f"{value}\n" for value in decoded)
     kc = "/opt/keycloak/bin/kcadm.sh"
     login = f"{kc} config credentials --config {_CONFIG} --server http://localhost:8080 --realm master"

@@ -36,7 +36,7 @@ live: the tunnel script's own host list went stale, which is why
    | starting any external process (kubectl, helm, minikube, docker) | `podiumd_minikube.process` (`run`, `output`, `succeeds`, `spawn`; `fetch` for helm downloads, retried on network errors; errors are `ProcessError`/`UserError`) |
    | a command | a function in `cli.py`, listed in `COMMANDS`; logic in its own module. `bin/` holds only symlinks to `bin/.stub` |
    | kubectl and helm against minikube, whatever the current context | `process.run`/`spawn` add it; a test that calls subprocess wraps its argv in `process.pinned` |
-   | kubectl calls, the edge IP, a pod | `podiumd_minikube.kube` (`kubectl`, `kubectl_shown`, `get_json`, `exists`, `edge_ip`, `first_pod`) |
+   | kubectl calls, the edge IP, a pod, a Secret's data, an app's Django shell | `podiumd_minikube.kube` (`kubectl`, `kubectl_shown`, `get_json`, `secret_data`, `django_shell`, `edge_ip`, `first_pod`) |
    | waiting for a condition | `polling.wait_until` (never a bare sleep) |
    | a phase's duration in the deploy log | `timing.timed` |
    | node/container memory and CPU, running profiles, problem pods | `podiumd_minikube.status` (also used by `tests/test_memory.py` and `tests/conftest.py`) |
@@ -69,7 +69,7 @@ live: the tunnel script's own host list went stale, which is why
    | the CNI (Cilium), its values and start flags | `podiumd_minikube.cni` |
    | the edge's routes, Gateway and certificate | `podiumd_minikube.gateway` (routes come from the rendered Ingresses) |
    | the edge's geoblock, admin allowlist and country database | `podiumd_minikube.edge_access` (as podiumd-infra's) |
-   | an abonnement podiumd-infra seeds after the deploy (Open Inwoner, kanaal zaken) | `podiumd_minikube.openinwoner` |
+   | an abonnement podiumd-infra seeds after the deploy | `podiumd_minikube.openinwoner` (Open Inwoner, kanaal zaken), `podiumd_minikube.omc` (OMC, bericht CloudEvents) |
 
 ## While changing code
 

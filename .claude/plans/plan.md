@@ -11971,3 +11971,14 @@ For podiumd-tests, combined 4.11.0 (`verify/combined-4.11.0-open-prs`):
   (`manifests.tune_keycloak`) still lands on Deployment keycloak-operator. The master
   import's keycloak-config-cli got one HTTP 401 and retried by itself after 5 s
   (#901 dropped from that combined branch).
+- podiumd-tests' smoke on 379b75b7 found no Open Notificaties abonnement with
+  send_cloudevents for OMC (`test_omc_receives_the_cloudevents_of_berichten`).
+  Neither the chart nor we created it; the 4.11.0 upgrade guide makes it a manual
+  step C (ExternalsPodiumD: by hand), and podiumd-infra seeds it
+  (`seed.omc_berichten`, 571a106). Ported as `podiumd_minikube.omc`, run after
+  the readiness wait when OMC, Open VTB and Open Notificaties run: callback
+  `https://omc.local/Events/Listen`, filter `nl.overheid.berichten.`, Bearer HS256
+  JWT from OMC's own ConfigMap/Secret `omc`, valid a year, renewed 30 days before
+  `exp`. Live: created abonnement 76c849bc, second run left it alone.
+  `kube.django_shell` and `kube.secret_data` replace the copies in
+  `openinwoner` and `keycloak`.
