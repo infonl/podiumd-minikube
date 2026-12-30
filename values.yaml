@@ -32,9 +32,6 @@ podiumd:
   # --- Keycloak: podiumd's operator and realm config, as both reference environments ---
   keycloak-operator:
     enabled: true
-    # As ExternalsPodiumD. It renders the Role that lets the operator write Keycloak's
-    # ServiceMonitor: with the monitoring CRDs present it reconciles one, else a 403.
-    enableServiceMonitor: true
     # Laptop budget: chart 768Mi; the heap is in manifests.KEYCLOAK_OPERATOR_JAVA_OPTS.
     operator:
       resources:

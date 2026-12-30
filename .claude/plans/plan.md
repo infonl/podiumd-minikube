@@ -11951,3 +11951,23 @@ For podiumd-tests, combined 4.11.0 (`verify/combined-4.11.0-open-prs`):
   other, because the Job deletes an abonnement that no Subscription refers to. On a fresh install the Job completed
   on attempt 6. The first attempts found no service yet (`openinwoner-config` was still running), then got 403
   "Client identifier bestaat niet" until `openzaak-config` had created applicatie `notificaties`.
+
+## #903 own keycloak-operator chart on minikube (2026-12-30)
+
+- helm-charts #903 replaces the adfinis keycloak-operator subchart with
+  `charts/podiumd-keycloak-operator` (alias keycloak-operator), whose
+  values.schema.json rejects adfinis keys. Our only one,
+  `enableServiceMonitor: true`, failed the render: "additional properties
+  'enableServiceMonitor' not allowed". Removed from values.yaml: podiumd 4.10.0
+  and later default it to true themselves (as ExternalsPodiumD), and #903's chart
+  has the ServiceMonitor RBAC built in (ClusterRole
+  `<release>-keycloak-operator-servicemonitor-view`). Only podiumd 4.9.4
+  (default false) loses the Role, so the operator gets a 403 on ServiceMonitors there
+  with the metrics profile on.
+- `chart.with_podiumd_frankgateway`'s null trick does not work here: Helm 3
+  validates a null key against the subchart schema, in the podiumd release and
+  in the umbrella render alike.
+- Fresh install of combined 8ae55d13: 967 s, rev 2. The operator tuning
+  (`manifests.tune_keycloak`) still lands on Deployment keycloak-operator. The master
+  import's keycloak-config-cli got one HTTP 401 and retried by itself after 5 s
+  (#901 dropped from that combined branch).
