@@ -12006,3 +12006,15 @@ podiumd-tests' test plan for helm-charts #906 (podiumd-chart-77), run on combine
   `svc/monitoring-logging-loki`).
 - A killed deploy leaves `.minikube-lock` behind; `cluster-lock break --yes` after
   checking its PID is gone.
+
+## #904/#906/#907 retests on minikube (2026-12-31 afternoon)
+
+- 00f16bb3 (#907 redis-ha zone spread): both spread items on the RedisReplication and,
+  with `replicas on`, on StatefulSet redis-ha-s; all pods Ready without a zone label.
+- dddc04d4: PABC seed "adopt" on a dropped marker; the master import Job hung in
+  Init:Error (frontendUrl read as ''), so the readiness wait never ended: stopped by
+  hand, stale lock broken. ff877587 (eef1c401) fixed it; upgrade, frontendUrl change
+  and fresh install all passed.
+- `deploy --set` goes to this wrapper chart: a podiumd value needs the `podiumd.`
+  prefix (`--set podiumd.keycloak.config.adminFrontendUrl=...`). Without it the
+  render is unchanged and the deploy skips the upgrade without an error.
