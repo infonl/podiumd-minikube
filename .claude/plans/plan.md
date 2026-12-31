@@ -11982,3 +11982,27 @@ For podiumd-tests, combined 4.11.0 (`verify/combined-4.11.0-open-prs`):
   `exp`. Live: created abonnement 76c849bc, second run left it alone.
   `kube.django_shell` and `kube.secret_data` replace the copies in
   `openinwoner` and `keycloak`.
+
+## #906 PABC seed marker on minikube (2026-12-31)
+
+podiumd-tests' test plan for helm-charts #906 (podiumd-chart-77), run on combined 4.11.0 builds:
+
+- Upgrade 379b75b7 -> 3cd827bc (rev 3) failed outside PABC: d7fe14ae gave the
+  keycloak-operator Deployment `strategy: {type: Recreate}`, but the live Deployment
+  kept the API server's defaulted `rollingUpdate` (no field manager owns it), so
+  server-side apply sent both and was refused ("spec.strategy.rollingUpdate:
+  Forbidden: may not be specified when strategy `type` is 'Recreate'"). The one-shot
+  Jobs, which we apply before `helm upgrade`, ran anyway: pabc-seed-3 "adopt" kept
+  podiumd-tests' PABC UI edit. After `kubectl delete deploy keycloak-operator`,
+  rev 4 went through ("seeded already: skip"). helm-charts fixed it in e2f83310
+  (RollingUpdate, maxSurge 0, maxUnavailable 1); 09e3502c as rev 5 switched without
+  error and re-seeded on a changed marker.
+- Reset + fresh install of 09e3502c: one seed (pabc-seed-1 waited 3.5 min for
+  pabc-migrations-1, "seeded before: none"), no repeat of the 68e37dfb race.
+- Helm deletes the previous revision's pabc-seed-<rev> Job on the next upgrade (the
+  name changes per revision), so its `ttlSecondsAfterFinished` never applies; the
+  fresh install's second pass removed pabc-seed-1, and its log came from Loki
+  (`{namespace="podiumd", pod="pabc-seed-1-..."}` via port-forward to
+  `svc/monitoring-logging-loki`).
+- A killed deploy leaves `.minikube-lock` behind; `cluster-lock break --yes` after
+  checking its PID is gone.
